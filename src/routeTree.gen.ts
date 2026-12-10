@@ -11,6 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as FishermanRouteImport } from './routes/fisherman'
+import { Route as HarborRouteImport } from './routes/harbor'
+import { Route as LogisticsRouteImport } from './routes/logistics'
+import { Route as PortalsRouteImport } from './routes/portals'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +26,75 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FishermanRoute = FishermanRouteImport.update({
+  id: '/fisherman',
+  path: '/fisherman',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HarborRoute = HarborRouteImport.update({
+  id: '/harbor',
+  path: '/harbor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LogisticsRoute = LogisticsRouteImport.update({
+  id: '/logistics',
+  path: '/logistics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortalsRoute = PortalsRouteImport.update({
+  id: '/portals',
+  path: '/portals',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/fisherman': typeof FishermanRoute
+  '/harbor': typeof HarborRoute
+  '/logistics': typeof LogisticsRoute
+  '/portals': typeof PortalsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/fisherman': typeof FishermanRoute
+  '/harbor': typeof HarborRoute
+  '/logistics': typeof LogisticsRoute
+  '/portals': typeof PortalsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/fisherman': typeof FishermanRoute
+  '/harbor': typeof HarborRoute
+  '/logistics': typeof LogisticsRoute
+  '/portals': typeof PortalsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin'
+  fullPaths:
+    '/' | '/admin' | '/fisherman' | '/harbor' | '/logistics' | '/portals'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin'
-  id: '__root__' | '/' | '/admin'
+  to: '/' | '/admin' | '/fisherman' | '/harbor' | '/logistics' | '/portals'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/fisherman'
+    | '/harbor'
+    | '/logistics'
+    | '/portals'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  FishermanRoute: typeof FishermanRoute
+  HarborRoute: typeof HarborRoute
+  LogisticsRoute: typeof LogisticsRoute
+  PortalsRoute: typeof PortalsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +113,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fisherman': {
+      id: '/fisherman'
+      path: '/fisherman'
+      fullPath: '/fisherman'
+      preLoaderRoute: typeof FishermanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/harbor': {
+      id: '/harbor'
+      path: '/harbor'
+      fullPath: '/harbor'
+      preLoaderRoute: typeof HarborRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/logistics': {
+      id: '/logistics'
+      path: '/logistics'
+      fullPath: '/logistics'
+      preLoaderRoute: typeof LogisticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portals': {
+      id: '/portals'
+      path: '/portals'
+      fullPath: '/portals'
+      preLoaderRoute: typeof PortalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  FishermanRoute: FishermanRoute,
+  HarborRoute: HarborRoute,
+  LogisticsRoute: LogisticsRoute,
+  PortalsRoute: PortalsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

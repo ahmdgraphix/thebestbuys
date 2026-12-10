@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "../components/ui/sonner";
 import { StorefrontProvider } from "../lib/cart-context";
+import { OpsProvider } from "../lib/ops-context";
 
 function NotFoundComponent() {
   return (
@@ -143,9 +144,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <StorefrontProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-        <Toaster position="bottom-left" richColors />
+        <OpsProvider>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+          <Toaster position="bottom-left" richColors />
+        </OpsProvider>
       </StorefrontProvider>
     </QueryClientProvider>
   );

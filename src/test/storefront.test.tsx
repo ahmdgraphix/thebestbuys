@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { StorefrontProvider, useStorefront } from "@/lib/cart-context";
 import { FESTIVAL_EVENTS, getFestivalTheme } from "@/lib/festival-events";
+import { OpsProvider, useOps } from "@/lib/ops-context";
 import {
   MASCOT_CHAT_STORAGE_KEY,
   createInitialMascotMessages,
@@ -257,5 +258,164 @@ describe("Best Buys storefront data & logic", () => {
       ]),
     );
     expect(getFestivalTheme("pongal").promoCode).toBe("PONGAL150");
+  });
+
+  it("syncs offline fisherman haul, harbor grading/boxing, logistics transit, and admin ops command", () => {
+    function OpsHarness() {
+      const { managedProducts } = useStorefront();
+      const {
+        opsState,
+        isOfflineMode,
+        setOfflineMode,
+        offlineQueue,
+        logHaulAtSea,
+        syncOfflineQueue,
+        receiveCatchAtHarbor,
+        updateHarborQuality,
+        generateHarborBoxLabel,
+        assignBoxesToLineHaul,
+        advanceLineHaulStage,
+        applyDynamicPriceRule,
+        resolveCatchShortfall,
+        markFishermanPaid,
+      } = useOps();
+
+      const king = managedProducts.find((p) => p.id === 1);
+      const latestLot = opsState.harborLots[0];
+      const latestBox = opsState.dispatchBoxes[0];
+      const latestTrip = opsState.lineHaulTrips[0];
+      const latestPay = opsState.fishermanPayouts[0];
+
+      return (
+        <div>
+          <span data-testid="offline-flag">{String(isOfflineMode)}</span>
+          <span data-testid="queue-len">{offlineQueue.length}</span>
+          <span data-testid="hauls-len">{opsState.hauls.length}</span>
+          <span data-testid="lots-len">{opsState.harborLots.length}</span>
+          <span data-testid="boxes-len">{opsState.dispatchBoxes.length}</span>
+          <span data-testid="trips-len">{opsState.lineHaulTrips.length}</span>
+          <span data-testid="king-store-price">{king?.basePrice ?? 0}</span>
+          <span data-testid="king-stock">{king?.stockStatus ?? ""}</span>
+          <span data-testid="latest-trip-stage">{latestTrip?.stage ?? ""}</span>
+          <span data-testid="payout-status">{latestPay?.status ?? ""}</span>
+
+          <button type="button" onClick={() => setOfflineMode(true)}>
+            Go Offline
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              logHaulAtSea({
+                vesselId: "v-alaigal",
+                productId: 1,
+                loggedKg: 30,
+                holdTempC: 1.1,
+                zone: "Deep Reef",
+                catchMethod: "Hook & Line",
+                estimatedGrade: "A+",
+                shoreLandingPoint: "Kasimedu Gate 1",
+              })
+            }
+          >
+            Log Offline Haul
+          </button>
+          <button type="button" onClick={() => syncOfflineQueue()}>
+            Sync Queue
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              receiveCatchAtHarbor(opsState.hauls[0]!.id, 29.5, 1.2)
+            }
+          >
+            Receive Latest
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              updateHarborQuality(latestLot!.id, "A+", latestLot!.sensoryChecks)
+            }
+          >
+            Grade Lot
+          </button>
+          <button
+            type="button"
+            onClick={() => generateHarborBoxLabel(latestLot!.id, 15, "Anna Nagar Cold Hub")}
+          >
+            Print Box
+          </button>
+          <button
+            type="button"
+            onClick={() => assignBoxesToLineHaul([latestBox!.id])}
+          >
+            Dispatch Truck
+          </button>
+          <button type="button" onClick={() => advanceLineHaulStage(latestTrip!.id)}>
+            Advance Truck
+          </button>
+          <button
+            type="button"
+            onClick={() => applyDynamicPriceRule(1, -10, "Surplus catch")}
+          >
+            Drop King Price
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              resolveCatchShortfall(1, 10, "switch-arriving", "Marked arriving")
+            }
+          >
+            Shortfall Arriving
+          </button>
+          <button type="button" onClick={() => markFishermanPaid(latestPay!.id, "UTR998811")}>
+            Pay Captain
+          </button>
+        </div>
+      );
+    }
+
+    render(
+      <StorefrontProvider>
+        <OpsProvider>
+          <OpsHarness />
+        </OpsProvider>
+      </StorefrontProvider>,
+    );
+
+    const initialHauls = Number(screen.getByTestId("hauls-len").textContent);
+
+    fireEvent.click(screen.getByText("Go Offline"));
+    expect(screen.getByTestId("offline-flag").textContent).toBe("true");
+
+    fireEvent.click(screen.getByText("Log Offline Haul"));
+    expect(screen.getByTestId("queue-len").textContent).toBe("1");
+    expect(Number(screen.getByTestId("hauls-len").textContent)).toBe(initialHauls);
+
+    fireEvent.click(screen.getByText("Sync Queue"));
+    expect(screen.getByTestId("queue-len").textContent).toBe("0");
+    expect(Number(screen.getByTestId("hauls-len").textContent)).toBe(initialHauls + 1);
+
+    fireEvent.click(screen.getByText("Receive Latest"));
+    expect(Number(screen.getByTestId("lots-len").textContent)).toBe(2);
+
+    fireEvent.click(screen.getByText("Grade Lot"));
+    fireEvent.click(screen.getByText("Print Box"));
+    expect(Number(screen.getByTestId("boxes-len").textContent)).toBe(3);
+
+    fireEvent.click(screen.getByText("Dispatch Truck"));
+    expect(Number(screen.getByTestId("trips-len").textContent)).toBe(2);
+    expect(screen.getByTestId("latest-trip-stage").textContent).toBe("loading");
+
+    fireEvent.click(screen.getByText("Advance Truck"));
+    expect(screen.getByTestId("latest-trip-stage").textContent).toBe("in-transit");
+
+    fireEvent.click(screen.getByText("Drop King Price"));
+    expect(screen.getByTestId("king-store-price").textContent).toBe("985");
+
+    fireEvent.click(screen.getByText("Shortfall Arriving"));
+    expect(screen.getByTestId("king-stock").textContent).toBe("arriving");
+
+    fireEvent.click(screen.getByText("Pay Captain"));
+    expect(screen.getByTestId("payout-status").textContent).toBe("paid");
   });
 });

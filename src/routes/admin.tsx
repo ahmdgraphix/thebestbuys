@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   BarChart3,
   Check,
+  Command,
   Eye,
   EyeOff,
   Layers,
@@ -23,7 +24,9 @@ import {
 import { motion } from "motion/react";
 import { toast } from "sonner";
 
+import { OperationsCommandTab } from "@/components/admin/OperationsCommandTab";
 import { AnimatedMascot } from "@/components/storefront/AnimatedMascot";
+import { PortalSwitcherBar } from "@/components/storefront/PortalSwitcherBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,13 +60,14 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
-    meta: [{ title: "Best Buys — Admin Portal" }],
+    meta: [{ title: "Best Buys — Admin & Operations Command" }],
   }),
   component: AdminPortalPage,
 });
 
 type AdminTab =
   | "overview"
+  | "ops"
   | "events"
   | "products"
   | "orders"
@@ -80,6 +84,7 @@ const ORDER_STAGES = [
 
 const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof BarChart3 }[] = [
   { id: "overview", label: "Overview", icon: BarChart3 },
+  { id: "ops", label: "Ops Command", icon: Command },
   { id: "events", label: "Events & UI", icon: Sparkles },
   { id: "products", label: "Products", icon: Layers },
   { id: "orders", label: "Orders", icon: ShoppingBag },
@@ -254,6 +259,7 @@ function AdminPortalPage() {
       style={activeFestival.id !== "default" ? (activeFestival.cssVars as React.CSSProperties) : undefined}
       className="theme-root t-all min-h-screen bg-[var(--ac-bg)] text-foreground"
     >
+      <PortalSwitcherBar current="admin" />
       {/* Admin Top Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--ac-line)] bg-card/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -268,14 +274,14 @@ function AdminPortalPage() {
             <div className="border-l border-border pl-3">
               <div className="flex items-center gap-2">
                 <h1 className="font-[family-name:var(--font-display)] text-lg font-bold leading-none sm:text-xl">
-                  Admin Portal
+                  Admin &amp; Operations Command
                 </h1>
                 <Badge className="rounded-full bg-[var(--ac-soft)] text-[10px] font-bold text-[var(--ac-deep)]">
-                  Live Store Sync
+                  Live Ops &amp; Store Sync
                 </Badge>
               </div>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                Manage catalog, orders, offers, customer requests &amp; settings
+                Batch cutoffs, dynamic catch pricing, shortfalls, fisherman payouts &amp; store management
               </p>
             </div>
           </div>
@@ -476,6 +482,14 @@ function AdminPortalPage() {
                   <Button
                     type="button"
                     variant="outline"
+                    onClick={() => setActiveTab("ops")}
+                    className="col-span-2 rounded-xl border-[var(--ac)] bg-[var(--ac-soft)]/50 text-xs font-bold text-[var(--ac-deep)]"
+                  >
+                    Open Operations Command (Cutoffs, Dynamic Pricing &amp; Payouts)
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
                     onClick={() => setActiveTab("orders")}
                     className="rounded-xl text-xs font-semibold"
                   >
@@ -510,6 +524,9 @@ function AdminPortalPage() {
             </div>
           </div>
         )}
+
+        {/* OPERATIONS COMMAND TAB */}
+        {activeTab === "ops" && <OperationsCommandTab />}
 
         {/* EVENTS & UI THEMES TAB */}
         {activeTab === "events" && (

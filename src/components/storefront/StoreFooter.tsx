@@ -62,12 +62,36 @@ export function StoreFooter({ onSelectCategory }: StoreFooterProps) {
             Manage live products, orders, coupons, and storefront settings anytime from the Admin
             Portal.
           </p>
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              to="/portals"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ac)] bg-[var(--ac)] px-3.5 py-1.5 text-xs font-bold text-[var(--ac-ink)] transition-opacity hover:opacity-90"
+            >
+              All Portals Hub →
+            </Link>
             <Link
               to="/admin"
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ac-line)] bg-[var(--ac-soft)] px-3.5 py-1.5 text-xs font-bold text-[var(--ac-deep)] transition-colors hover:bg-[var(--ac)] hover:text-[var(--ac-ink)]"
             >
-              Open Admin Portal →
+              Admin &amp; Ops Command →
+            </Link>
+            <Link
+              to="/fisherman"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--ac-line)] bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-[var(--ac)]"
+            >
+              Fisherman App
+            </Link>
+            <Link
+              to="/harbor"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--ac-line)] bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-[var(--ac)]"
+            >
+              Harbor Hub Tablet
+            </Link>
+            <Link
+              to="/logistics"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--ac-line)] bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-[var(--ac)]"
+            >
+              Logistics Fleet
             </Link>
           </div>
         </div>
