@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
+import type { FestivalEventId } from "@/lib/festival-events";
 import {
   deliveryLocations,
   getProductById,
@@ -37,6 +38,8 @@ export type ProductOverride = {
 };
 
 export type AdminStoreSettings = {
+  activeEvent: FestivalEventId;
+  festivalCustomBanner: string;
   announcementText: string;
   freeDeliveryThreshold: number;
   heroHeadline: string;
@@ -55,6 +58,8 @@ export type StoredAdminState = {
 };
 
 export const DEFAULT_ADMIN_SETTINGS: AdminStoreSettings = {
+  activeEvent: "default",
+  festivalCustomBanner: "",
   announcementText: "Free Chennai delivery over ₹999",
   freeDeliveryThreshold: 999,
   heroHeadline: "Fresh coastal catch, cleaned & cut for your Chennai kitchen.",

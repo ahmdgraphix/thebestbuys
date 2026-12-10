@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useStorefront } from "@/lib/cart-context";
+import { getFestivalTheme } from "@/lib/festival-events";
 import { AnimatedMascot } from "./AnimatedMascot";
 import {
   brandLogo,
@@ -72,8 +73,21 @@ export function StoreHeader({
     adminState,
   } = useStorefront();
 
+  const activeFestival = getFestivalTheme(adminState.settings.activeEvent);
+  const topBannerMsg =
+    activeFestival.id !== "default"
+      ? adminState.settings.festivalCustomBanner.trim() || activeFestival.bannerText
+      : adminState.settings.announcementText;
+
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--ac-line)] bg-[var(--ac-bg)]/95 backdrop-blur-md transition-colors duration-300">
+      {activeFestival.id !== "default" && (
+        <div aria-hidden="true" className="flex h-1.5 w-full">
+          {activeFestival.stripColors.map((col, idx) => (
+            <span key={idx} style={{ backgroundColor: col }} className="flex-1" />
+          ))}
+        </div>
+      )}
       <div className="bg-[var(--ac)] text-[var(--ac-ink)] transition-colors duration-300">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1 text-xs sm:px-6">
           <div className="flex items-center gap-2 truncate">
@@ -95,10 +109,16 @@ export function StoreHeader({
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center gap-3 font-medium">
-            <span className="hidden opacity-90 sm:inline">
-              {adminState.settings.announcementText}
+          <div className="flex items-center gap-2 font-medium sm:gap-3">
+            <span className="hidden truncate opacity-95 sm:inline">
+              {activeFestival.id !== "default" ? `${activeFestival.emoji} ` : ""}
+              {topBannerMsg}
             </span>
+            {activeFestival.id !== "default" && activeFestival.promoCode && (
+              <span className="hidden rounded-full bg-white/20 px-2 py-0.5 font-mono text-[10px] font-extrabold md:inline">
+                {activeFestival.promoCode}
+              </span>
+            )}
             <button
               type="button"
               onClick={onReplaySplash}

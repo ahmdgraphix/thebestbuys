@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { StorefrontProvider, useStorefront } from "@/lib/cart-context";
+import { FESTIVAL_EVENTS, getFestivalTheme } from "@/lib/festival-events";
 import {
   MASCOT_CHAT_STORAGE_KEY,
   createInitialMascotMessages,
@@ -239,5 +240,22 @@ describe("Best Buys storefront data & logic", () => {
 
     fireEvent.click(screen.getByText("Update Settings"));
     expect(screen.getByTestId("hero-headline").textContent).toBe("Custom Admin Headline");
+  });
+
+  it("provides seasonal festival themes for major events", () => {
+    const ids = FESTIVAL_EVENTS.map((e) => e.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "christmas",
+        "pongal",
+        "independence",
+        "ramadhan",
+        "bakrid",
+        "blackfriday",
+        "diwali",
+        "newyear",
+      ]),
+    );
+    expect(getFestivalTheme("pongal").promoCode).toBe("PONGAL150");
   });
 });

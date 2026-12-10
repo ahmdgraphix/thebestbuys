@@ -5,6 +5,7 @@ import { AskUsSheet } from "@/components/storefront/AskUsSheet";
 import { CartDrawer } from "@/components/storefront/CartDrawer";
 import { CatchToDoorstepSection } from "@/components/storefront/CatchToDoorstepSection";
 import { CatalogSection } from "@/components/storefront/CatalogSection";
+import { FestivalEffects } from "@/components/storefront/FestivalEffects";
 import { FridgeScannerSection } from "@/components/storefront/FridgeScannerSection";
 import { HeroSection } from "@/components/storefront/HeroSection";
 import { MarathonAccountSheet } from "@/components/storefront/MarathonAccountSheet";
@@ -17,6 +18,7 @@ import { StoreFooter } from "@/components/storefront/StoreFooter";
 import { StoreHeader } from "@/components/storefront/StoreHeader";
 import { TOUR_STORAGE_KEY, WelcomeTour } from "@/components/storefront/WelcomeTour";
 import { useStorefront } from "@/lib/cart-context";
+import { getFestivalTheme } from "@/lib/festival-events";
 import {
   storeCategories,
   type Product,
@@ -95,6 +97,7 @@ function BestBuysStorefront() {
 
   const activeThemeClass =
     storeCategories.find((c) => c.id === category)?.themeClass ?? "t-all";
+  const activeFestival = getFestivalTheme(adminState.settings.activeEvent);
 
   const scrollToSection = useCallback((id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -144,11 +147,17 @@ function BestBuysStorefront() {
 
   return (
     <div
+      style={
+        activeFestival.id !== "default"
+          ? (activeFestival.cssVars as React.CSSProperties)
+          : undefined
+      }
       className={cn(
         "theme-root flex min-h-screen flex-col bg-[var(--ac-bg)] text-foreground",
         activeThemeClass,
       )}
     >
+      <FestivalEffects event={activeFestival} />
       <SplashLoader open={splashOpen} onDismiss={handleDismissSplash} />
 
       <StoreHeader

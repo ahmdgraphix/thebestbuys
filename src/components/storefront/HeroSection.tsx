@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useStorefront } from "@/lib/cart-context";
+import { getFestivalTheme } from "@/lib/festival-events";
 import {
   boyMascot,
   girlMascot,
@@ -78,6 +79,7 @@ export function HeroSection({
   onStartTour,
 }: HeroSectionProps) {
   const { adminState, managedProducts } = useStorefront();
+  const activeFestival = getFestivalTheme(adminState.settings.activeEvent);
   const [slideIdx, setSlideIdx] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -106,7 +108,9 @@ export function HeroSection({
           <div className="mb-5 flex flex-wrap items-center gap-2.5">
             <Badge className="gap-1.5 rounded-full bg-[var(--ac-soft)] px-3.5 py-1 text-xs font-semibold text-[var(--ac-deep)] hover:bg-[var(--ac-soft)]">
               <Waves className="size-3.5" />
-              Chennai Coastal Catch &amp; Kitchen Mart
+              {activeFestival.id !== "default"
+                ? `${activeFestival.emoji} ${activeFestival.heroBadge}`
+                : "Chennai Coastal Catch & Kitchen Mart"}
             </Badge>
             <button
               type="button"
@@ -291,7 +295,9 @@ export function HeroSection({
 
             <div className="mt-4 flex flex-col gap-2 rounded-2xl bg-muted/70 p-3.5 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs font-medium text-foreground">
-                Need a 15-min prawn dinner or boneless kids&apos; pick?
+                {activeFestival.id !== "default"
+                  ? `${activeFestival.emoji} ${activeFestival.mascotWish}`
+                  : "Need a 15-min prawn dinner or boneless kids' pick?"}
               </p>
               <Button
                 size="sm"
