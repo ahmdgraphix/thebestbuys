@@ -25,7 +25,6 @@ export function ProductCard({
   const { items, addItem, setQuantity, wishlist, toggleWishlist } = useStorefront();
   const [selectedCut, setSelectedCut] = useState<string>(product.cuts[0] ?? product.unit);
   const [photoIdx, setPhotoIdx] = useState(0);
-  const [imgLoaded, setImgLoaded] = useState(false);
 
   const isScalable = product.category === "seafood" && !product.subCat.toLowerCase().includes("combo");
   const mult = isScalable ? portionMultiplier : 1;
@@ -47,20 +46,13 @@ export function ProductCard({
 
   return (
     <motion.article
-      layout
-      initial={{ opacity: 0, y: 16, scale: 0.98 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.34, delay: Math.min(index * 0.025, 0.18), ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ y: -5 }}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, delay: Math.min(index * 0.015, 0.12), ease: [0.22, 1, 0.36, 1] }}
+      whileHover={{ y: -4 }}
       className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--ac-line)] bg-card shadow-2xs transition-shadow duration-200 hover:border-[var(--ac)] hover:shadow-lg"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-[var(--ac-soft)]">
-        {!imgLoaded && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[var(--ac-soft)]">
-            <div className="h-full w-full animate-pulse bg-gradient-to-r from-transparent via-white/45 to-transparent" />
-          </div>
-        )}
         <button
           type="button"
           onClick={() => onSelectProduct(product)}
@@ -71,17 +63,12 @@ export function ProductCard({
             src={activePhoto}
             alt={product.name}
             loading="lazy"
-            onLoad={() => setImgLoaded(true)}
             onError={(e) => {
               if (e.currentTarget.src !== product.fallbackImage) {
                 e.currentTarget.src = product.fallbackImage;
               }
-              setImgLoaded(true);
             }}
-            className={cn(
-              "size-full object-cover transition-all duration-300 group-hover:scale-105",
-              imgLoaded ? "opacity-100" : "opacity-0",
-            )}
+            className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         </button>
 

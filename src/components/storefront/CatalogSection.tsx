@@ -274,10 +274,9 @@ export function CatalogSection({
             return (
               <motion.section
                 key={catMeta.id}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.05 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                 className="space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ac-line)] pb-3">
@@ -332,10 +331,9 @@ export function CatalogSection({
             return (
               <motion.div
                 key={subName}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.08 }}
-                transition={{ duration: 0.3 }}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.28 }}
                 className="space-y-4"
               >
                 <div className="flex items-center justify-between border-b border-[var(--ac-line)] pb-2.5">

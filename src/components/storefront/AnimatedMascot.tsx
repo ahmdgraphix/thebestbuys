@@ -87,10 +87,9 @@ function getMotionVariants(mood: MascotAnimationMood, delayOffset = 0) {
       };
     case "peek":
       return {
-        initial: { y: 14, opacity: 0.7, rotate: -6 },
-        whileInView: { y: 0, opacity: 1, rotate: 0 },
+        initial: { y: 10, opacity: 1, rotate: -4 },
         whileHover: { y: -6, rotate: 5, scale: 1.08 },
-        animate: { y: [0, -3, 0] },
+        animate: { y: [0, -3, 0], rotate: [-2, 2, -2] },
         transition: {
           duration: 2.8,
           repeat: Infinity,

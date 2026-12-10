@@ -56,10 +56,9 @@ export function CatchToDoorstepSection() {
       className="mx-auto max-w-7xl px-4 pt-8 sm:px-6"
     >
       <motion.div
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         className="relative overflow-hidden rounded-3xl border border-[var(--ac-line)] bg-card p-5 shadow-2xs sm:p-7"
       >
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--ac-line)]/70 pb-4">
@@ -88,8 +87,7 @@ export function CatchToDoorstepSection() {
           >
             <motion.div
               initial={{ scaleX: 0 }}
-              whileInView={{ scaleX: 1 }}
-              viewport={{ once: true }}
+              animate={{ scaleX: 1 }}
               transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
               style={{ transformOrigin: "left center" }}
               className="h-full w-full border-t-2 border-dashed border-[var(--ac)]/35"
@@ -103,12 +101,11 @@ export function CatchToDoorstepSection() {
             return (
               <motion.div
                 key={item.step}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.1 }}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{
-                  duration: 0.35,
-                  delay: idx * 0.08,
+                  duration: 0.3,
+                  delay: idx * 0.06,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 whileHover={{ y: -4 }}
