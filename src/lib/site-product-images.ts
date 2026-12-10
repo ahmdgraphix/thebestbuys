@@ -237,25 +237,32 @@ export const siteProductImages: Record<number, string[]> = {
     "https://thebestbuys.org/wp-content/uploads/2025/11/Kadal-viral500g-kanankeluthi500g.jpg"
   ],
   "71": [
-    "https://thebestbuys.org/wp-content/uploads/2025/09/White-prawn-500g-Paari-500g-.jpg"
+    "https://thebestbuys.org/wp-content/uploads/2025/06/YELLOW-PARAI-FISH-scaled.jpg",
+    "https://thebestbuys.org/wp-content/uploads/2025/08/VENAMI-PRAWNS-1-scaled-1-1.jpg"
   ],
   "72": [
-    "https://thebestbuys.org/wp-content/uploads/2025/09/white-prawn-500g-sankara-500g.jpg"
+    "https://thebestbuys.org/wp-content/uploads/2025/09/JAPANESE-BREAM-4-scaled.jpg",
+    "https://thebestbuys.org/wp-content/uploads/2025/08/VENAMI-PRAWNS-1-scaled-1-1.jpg"
   ],
   "73": [
-    "https://thebestbuys.org/wp-content/uploads/2025/08/emp-praw.png"
+    "https://thebestbuys.org/wp-content/uploads/2025/08/WhatsApp-Image-2026-01-07-at-7.00.26-PM.jpeg",
+    "https://thebestbuys.org/wp-content/uploads/2025/08/VENAMI-PRAWNS-1-scaled-1-1.jpg"
   ],
   "74": [
-    "https://thebestbuys.org/wp-content/uploads/2025/08/seela-prawn.png"
+    "https://thebestbuys.org/wp-content/uploads/2025/06/BARRACUDA-FISH-5-1-scaled.jpg",
+    "https://thebestbuys.org/wp-content/uploads/2025/08/VENAMI-PRAWNS-1-scaled-1-1.jpg"
   ],
   "75": [
-    "https://thebestbuys.org/wp-content/uploads/2025/08/kilangan-prawn.png"
+    "https://thebestbuys.org/wp-content/uploads/2025/06/LIZARD-FISH-1-scaled-1.jpg",
+    "https://thebestbuys.org/wp-content/uploads/2025/08/VENAMI-PRAWNS-1-scaled-1-1.jpg"
   ],
   "76": [
-    "https://thebestbuys.org/wp-content/uploads/2025/08/WHITE-PRAWNS-HALIBUT-FISH-.png"
+    "https://thebestbuys.org/wp-content/uploads/2025/06/HALIBUT-FISH-3-scaled-1-1.jpg",
+    "https://thebestbuys.org/wp-content/uploads/2025/08/VENAMI-PRAWNS-1-scaled-1-1.jpg"
   ],
   "77": [
-    "https://thebestbuys.org/wp-content/uploads/2025/08/KELANGAN-KODUVA-SEA-BASS-.png"
+    "https://thebestbuys.org/wp-content/uploads/2025/06/KODUVA-SEA-BASS-scaled.jpg",
+    "https://thebestbuys.org/wp-content/uploads/2025/06/LADY-FISH-VELLA-KELANGAN-scaled.jpg"
   ],
   "78": [
     "https://petrosglobalexim.com/wp-content/themes/petros-bootstrap/assets/images/corrections/row-55.jpg"

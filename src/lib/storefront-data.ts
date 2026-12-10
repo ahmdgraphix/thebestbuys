@@ -1,14 +1,3 @@
-import airPurifierAsset from "@/assets/air-purifier.jpg.asset.json";
-import coconutOilAsset from "@/assets/coconut-oil.jpg.asset.json";
-import crabAsset from "@/assets/mud-crab.jpeg.asset.json";
-import inductionStoveAsset from "@/assets/induction-stove.webp.asset.json";
-import kingFishAsset from "@/assets/king-fish.jpg.asset.json";
-import mangoJuiceAsset from "@/assets/mango-juice.jpg.asset.json";
-import pickleAsset from "@/assets/dry-fish-pickle.jpg.asset.json";
-import pomfretAsset from "@/assets/pomfret.jpg.asset.json";
-import prawnsAsset from "@/assets/prawns.jpg.asset.json";
-import spicesAsset from "@/assets/spice-masala.jpg.asset.json";
-import squidAsset from "@/assets/squid.jpg.asset.json";
 import { catalogSeed } from "@/lib/catalog-seed";
 import { siteProductImages } from "@/lib/site-product-images";
 
@@ -77,17 +66,22 @@ export type ProductImageKey = ProductSeed["imageKey"];
 export type StockStatus = "available" | "arriving" | "on-request";
 
 const fallbackImages: Record<ProductImageKey, string> = {
-  kingFish: kingFishAsset.url,
-  pomfret: pomfretAsset.url,
-  prawns: prawnsAsset.url,
-  crab: crabAsset.url,
-  squid: squidAsset.url,
-  pickle: pickleAsset.url,
-  spices: spicesAsset.url,
-  coconutOil: coconutOilAsset.url,
-  mangoJuice: mangoJuiceAsset.url,
-  inductionStove: inductionStoveAsset.url,
-  airPurifier: airPurifierAsset.url,
+  kingFish: "https://thebestbuys.org/wp-content/uploads/2025/06/KING-FISH-2-1-scaled.jpg",
+  pomfret: "https://thebestbuys.org/wp-content/uploads/2025/06/WHITE-POMFRET-3-scaled.jpg",
+  prawns: "https://thebestbuys.org/wp-content/uploads/2025/08/VENAMI-PRAWNS-1-scaled-1-1.jpg",
+  crab: "https://thebestbuys.org/wp-content/uploads/2025/06/SE-ACRAB-1-scaled.jpg",
+  squid: "https://thebestbuys.org/wp-content/uploads/2025/06/NEEDLE-SQUID-1-1-1-scaled.jpg",
+  pickle:
+    "https://petrosglobalexim.com/wp-content/themes/petros-bootstrap/assets/images/corrections/row-23.jpg",
+  spices:
+    "https://petrosglobalexim.com/wp-content/themes/petros-bootstrap/assets/images/corrections/row-31.jpg",
+  coconutOil:
+    "https://petrosglobalexim.com/wp-content/themes/petros-bootstrap/assets/images/corrections/row-59.jpg",
+  mangoJuice:
+    "https://petrosglobalexim.com/wp-content/themes/petros-bootstrap/assets/images/corrections/row-81.jpg",
+  inductionStove:
+    "https://thebestbuys.org/wp-content/uploads/2026/11/petros-induction-stove-pa02.webp",
+  airPurifier: "https://petrosglobalexim.com/wp-content/uploads/products/air_purifier.jpg",
 };
 
 // Authentic product imagery imported cleanly from @/lib/site-product-images
@@ -160,7 +154,7 @@ export const products: Product[] = catalogSeed.products
     const fallback = fallbackImages[product.imageKey];
     const siteUrls = siteProductImages[product.id];
     const primary = siteUrls && siteUrls[0] ? siteUrls[0] : fallback;
-    const gallery = siteUrls && siteUrls.length > 0 ? [...siteUrls, fallback] : [fallback];
+    const gallery = siteUrls && siteUrls.length > 0 ? siteUrls : [fallback];
     const stockStatus = resolveStockStatus(product.id);
 
     return {
