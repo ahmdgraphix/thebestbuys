@@ -192,6 +192,7 @@ export const recipes: Recipe[] = catalogSeed.recipes.map((recipe) => {
 export const brandLogo = "/images/best-buys-logo.png";
 export const boyMascot = "/images/boy-mascot.png";
 export const girlMascot = "/images/girl-mascot.png";
+export const petrosRoboMascot = "/images/petros-robo-mascot.png";
 
 export type StoreOffer = {
   id: string;

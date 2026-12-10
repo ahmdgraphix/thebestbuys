@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Sparkles } from "lucide-react";
 
-import { boyMascot, girlMascot } from "@/lib/storefront-data";
+import { boyMascot, girlMascot, petrosRoboMascot } from "@/lib/storefront-data";
 import { cn } from "@/lib/utils";
 
 export type MascotCharacter = "boy" | "girl" | "both";
@@ -437,6 +437,83 @@ export function FloatingMascotDock({
           </div>
         </motion.button>
       </motion.div>
+    </div>
+  );
+}
+
+/**
+ * Animated Petros Chef Robo Mascot with a subtle hovering body + gently shaking waving hand.
+ */
+export function PetrosRoboMascot({
+  size = "lg",
+  speech,
+  className,
+}: {
+  size?: "sm" | "md" | "lg" | "xl";
+  speech?: string;
+  className?: string;
+}) {
+  const sizeDims =
+    size === "sm"
+      ? "h-16 w-14"
+      : size === "md"
+        ? "h-24 w-20"
+        : size === "xl"
+          ? "h-40 w-32 sm:h-44 sm:w-36"
+          : "h-28 w-24 sm:h-32 sm:w-28";
+
+  return (
+    <div className={cn("relative inline-flex flex-col items-center", className)}>
+      {speech && (
+        <motion.span
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-1 rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[10px] font-extrabold text-[#1E40AF] shadow-xs"
+        >
+          {speech}
+        </motion.span>
+      )}
+
+      <motion.div
+        animate={{ y: [0, -6, 0] }}
+        transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+        whileHover={{ scale: 1.06 }}
+        className={cn(
+          "relative z-10 select-none [filter:drop-shadow(0_14px_20px_rgba(29,78,216,0.28))_drop-shadow(0_4px_8px_rgba(14,43,51,0.24))]",
+          sizeDims,
+        )}
+      >
+        {/* Body, chef hat, left arm & thruster glow */}
+        <img
+          src={petrosRoboMascot}
+          alt="Petros Robo Chef Mascot"
+          style={{
+            clipPath: "polygon(0% 0%, 76% 0%, 82% 43%, 100% 42%, 100% 100%, 0% 100%)",
+          }}
+          className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+        />
+
+        {/* Raised right forearm & hand slightly shaking/waving around elbow pivot */}
+        <motion.img
+          src={petrosRoboMascot}
+          alt=""
+          aria-hidden="true"
+          animate={{ rotate: [-5, 7, -4, 6, -5] }}
+          transition={{ duration: 2.1, repeat: Infinity, ease: "easeInOut" }}
+          style={{
+            clipPath: "polygon(76% 0%, 100% 0%, 100% 42%, 82% 43%)",
+            transformOrigin: "81% 41%",
+          }}
+          className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+        />
+      </motion.div>
+
+      <motion.span
+        aria-hidden="true"
+        animate={{ scaleX: [1, 0.82, 1], opacity: [0.65, 0.35, 0.65] }}
+        transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+        className="-mt-1 h-2.5 w-16 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(37,99,235,0.48)_0%,rgba(14,43,51,0.28)_60%,transparent_80%)] blur-[2px]"
+      />
     </div>
   );
 }

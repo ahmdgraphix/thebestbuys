@@ -3,15 +3,18 @@ import {
   ArrowRight,
   Bell,
   BellRing,
+  Cpu,
   LayoutGrid,
   Layers,
   MessageSquarePlus,
   SlidersHorizontal,
   Users,
+  Zap,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 
+import { PetrosRoboMascot } from "@/components/storefront/AnimatedMascot";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -239,6 +242,43 @@ export function CatalogSection({
         </div>
       )}
 
+      {/* Petros Robo Chef Electronics Takeover Banner (when viewing Appliances category) */}
+      {category === "appliances" && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="mt-6 flex flex-col items-center justify-between gap-5 overflow-hidden rounded-3xl border border-blue-200 bg-gradient-to-r from-[#EFF5FF] via-white to-[#E6EEFF] p-5 shadow-2xs sm:flex-row sm:px-7 sm:py-5"
+        >
+          <div className="space-y-2 text-center sm:text-left">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1D4ED8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
+              <Cpu className="size-3.5" />
+              Petros Electronics &amp; Smart Kitchen
+            </span>
+            <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#0E2B33] sm:text-2xl">
+              Hosted by Petros Robo Chef
+            </h3>
+            <p className="max-w-xl text-xs leading-relaxed text-slate-600 sm:text-sm">
+              Engineered for Indian cooking—rapid 2200W copper-coil induction stoves and true 3-in-1
+              HEPA-13 kitchen air purifiers.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2 pt-1 sm:justify-start">
+              <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-3 py-1 text-[11px] font-bold text-[#1E40AF]">
+                <Zap className="size-3" />
+                2200W Instant Heat
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-3 py-1 text-[11px] font-bold text-[#1E40AF]">
+                True HEPA-13 Air
+              </span>
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <PetrosRoboMascot size="xl" speech="Welcome to Petros Tech!" />
+          </div>
+        </motion.div>
+      )}
+
       {/* Product Grid / Orderly Category & Sub-category Shelves */}
       {filteredProducts.length === 0 ? (
         <div className="mt-10 rounded-3xl border border-dashed border-[var(--ac-line)] bg-card p-10 text-center">
@@ -271,42 +311,81 @@ export function CatalogSection({
           {orderedCategories.map((catMeta, shelfIdx) => {
             const itemsInShelf = filteredProducts.filter((p) => p.category === catMeta.id);
             if (itemsInShelf.length === 0) return null;
+            const isAppliancesShelf = catMeta.id === "appliances";
             return (
               <motion.section
                 key={catMeta.id}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="space-y-4"
+                className={cn(
+                  "space-y-4",
+                  isAppliancesShelf &&
+                    "rounded-3xl border border-blue-200/80 bg-gradient-to-b from-[#EFF5FF]/85 to-white p-4 shadow-2xs sm:p-6",
+                )}
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ac-line)] pb-3">
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex size-8 items-center justify-center rounded-xl bg-[var(--ac)] text-xs font-extrabold text-[var(--ac-ink)] shadow-2xs">
-                      0{shelfIdx + 1}
-                    </span>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-foreground">
-                          {catMeta.label}
-                        </h3>
-                        <span className="rounded-full bg-[var(--ac-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ac-deep)]">
-                          {itemsInShelf.length} items
-                        </span>
+                {isAppliancesShelf ? (
+                  <div className="flex flex-col items-center justify-between gap-4 border-b border-blue-200/80 pb-4 sm:flex-row">
+                    <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+                      <PetrosRoboMascot size="md" speech="Petros Tech!" />
+                      <div>
+                        <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                          <span className="inline-flex size-7 items-center justify-center rounded-xl bg-[#1D4ED8] text-xs font-extrabold text-white shadow-2xs">
+                            0{shelfIdx + 1}
+                          </span>
+                          <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#0E2B33] sm:text-2xl">
+                            {catMeta.label} &amp; Electronics
+                          </h3>
+                          <span className="rounded-full bg-[#E4ECFF] px-2.5 py-0.5 text-[11px] font-bold text-[#1E40AF]">
+                            {itemsInShelf.length} items
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+                          Petros Robo Chef takes over our Electronics shelf—smart induction stoves
+                          &amp; HEPA air purifiers.
+                        </p>
                       </div>
-                      <p className="text-xs text-muted-foreground">{catMeta.subtitle}</p>
                     </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => onCategoryChange(catMeta.id)}
+                      className="shrink-0 gap-1.5 rounded-full bg-[#1D4ED8] px-4 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+                    >
+                      Explore Electronics
+                      <ArrowRight className="size-3.5" />
+                    </Button>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onCategoryChange(catMeta.id)}
-                    className="gap-1 rounded-full border-[var(--ac-line)] text-xs font-semibold hover:bg-[var(--ac-soft)]"
-                  >
-                    Open {catMeta.shortLabel}
-                    <ArrowRight className="size-3.5" />
-                  </Button>
-                </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ac-line)] pb-3">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex size-8 items-center justify-center rounded-xl bg-[var(--ac)] text-xs font-extrabold text-[var(--ac-ink)] shadow-2xs">
+                        0{shelfIdx + 1}
+                      </span>
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-foreground">
+                            {catMeta.label}
+                          </h3>
+                          <span className="rounded-full bg-[var(--ac-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ac-deep)]">
+                            {itemsInShelf.length} items
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">{catMeta.subtitle}</p>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onCategoryChange(catMeta.id)}
+                      className="gap-1 rounded-full border-[var(--ac-line)] text-xs font-semibold hover:bg-[var(--ac-soft)]"
+                    >
+                      Open {catMeta.shortLabel}
+                      <ArrowRight className="size-3.5" />
+                    </Button>
+                  </div>
+                )}
 
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {itemsInShelf.map((product, index) => (
@@ -376,6 +455,43 @@ export function CatalogSection({
             />
           ))}
         </div>
+      )}
+
+      {/* Petros Robo Chef Electronics Takeover Banner (when viewing Appliances category) */}
+      {category === "appliances" && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="mt-6 flex flex-col items-center justify-between gap-5 overflow-hidden rounded-3xl border border-blue-200 bg-gradient-to-r from-[#EFF5FF] via-white to-[#E6EEFF] p-5 shadow-2xs sm:flex-row sm:px-7 sm:py-5"
+        >
+          <div className="space-y-2 text-center sm:text-left">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1D4ED8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
+              <Cpu className="size-3.5" />
+              Petros Electronics &amp; Smart Kitchen
+            </span>
+            <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#0E2B33] sm:text-2xl">
+              Hosted by Petros Robo Chef
+            </h3>
+            <p className="max-w-xl text-xs leading-relaxed text-slate-600 sm:text-sm">
+              Engineered for Indian cooking—rapid 2200W copper-coil induction stoves and true 3-in-1
+              HEPA-13 kitchen air purifiers.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2 pt-1 sm:justify-start">
+              <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-3 py-1 text-[11px] font-bold text-[#1E40AF]">
+                <Zap className="size-3" />
+                2200W Instant Heat
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-3 py-1 text-[11px] font-bold text-[#1E40AF]">
+                True HEPA-13 Air
+              </span>
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <PetrosRoboMascot size="xl" speech="Welcome to Petros Tech!" />
+          </div>
+        </motion.div>
       )}
 
       {/* Arriving Soon & Arranged on Request Rows */}
