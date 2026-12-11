@@ -1,5 +1,7 @@
+import { Link } from "@tanstack/react-router";
 import {
   Camera,
+  LayoutGrid,
   MapPin,
   RotateCcw,
   Search,
@@ -119,6 +121,14 @@ export function StoreHeader({
                 {activeFestival.promoCode}
               </span>
             )}
+            <Link
+              to="/portals"
+              aria-label="Open All Portals Hub"
+              className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold transition-colors hover:bg-white/25"
+            >
+              <LayoutGrid className="size-3" />
+              <span>Portals</span>
+            </Link>
             <button
               type="button"
               onClick={onReplaySplash}

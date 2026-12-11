@@ -530,14 +530,14 @@ export function OperationsCommandTab() {
                 )}
 
                 {pay.status !== "paid" ? (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                     <Input
                       value={utrInputs[pay.id] ?? ""}
                       onChange={(e) =>
                         setUtrInputs((curr) => ({ ...curr, [pay.id]: e.target.value }))
                       }
                       placeholder="UTR (optional)"
-                      className="h-8 w-28 rounded-full text-xs"
+                      className="h-8 min-w-[110px] flex-1 rounded-full text-xs sm:w-28 sm:flex-initial"
                     />
                     <Button
                       type="button"

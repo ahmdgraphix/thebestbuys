@@ -89,6 +89,13 @@ export type CartItem = CartLine & {
   lineTotal: number;
 };
 
+export type StoreOrderItem = {
+  productId: number;
+  name: string;
+  quantity: number;
+  variant: string;
+};
+
 export type StoreOrder = {
   id: string;
   summary: string;
@@ -98,6 +105,8 @@ export type StoreOrder = {
   advanceRequired: boolean;
   stage: number; // 0: Order placed, 1: Being packed, 2: Out for delivery, 3: Delivered
   createdAt: string;
+  deliveryArea?: string;
+  lineItems?: StoreOrderItem[];
 };
 
 export type RequestMessage = {
@@ -269,13 +278,28 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const savedCart = window.localStorage.getItem(CART_STORAGE_KEY);
-    const savedPrefs = window.localStorage.getItem(PREFS_STORAGE_KEY);
-    const savedAdmin = window.localStorage.getItem(ADMIN_STORAGE_KEY);
-    setLines(savedCart ? parseCart(savedCart) : []);
-    setPrefs(savedPrefs ? parsePrefs(savedPrefs) : DEFAULT_PREFS);
-    setAdminState(savedAdmin ? parseAdminState(savedAdmin) : DEFAULT_ADMIN_STATE);
+    const syncFromStorage = () => {
+      const savedCart = window.localStorage.getItem(CART_STORAGE_KEY);
+      const savedPrefs = window.localStorage.getItem(PREFS_STORAGE_KEY);
+      const savedAdmin = window.localStorage.getItem(ADMIN_STORAGE_KEY);
+      setLines(savedCart ? parseCart(savedCart) : []);
+      setPrefs(savedPrefs ? parsePrefs(savedPrefs) : DEFAULT_PREFS);
+      setAdminState(savedAdmin ? parseAdminState(savedAdmin) : DEFAULT_ADMIN_STATE);
+    };
+    syncFromStorage();
     setReady(true);
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === CART_STORAGE_KEY && e.newValue !== null) {
+        setLines(parseCart(e.newValue));
+      } else if (e.key === PREFS_STORAGE_KEY && e.newValue !== null) {
+        setPrefs(parsePrefs(e.newValue));
+      } else if (e.key === ADMIN_STORAGE_KEY && e.newValue !== null) {
+        setAdminState(parseAdminState(e.newValue));
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   useEffect(() => {
@@ -422,15 +446,28 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
     (slot: string, paymentMethod: string): StoreOrder => {
       const netTotal = Math.max(0, subtotal - discountAmount);
       const advanceRequired = netTotal >= 5000;
+      const lineItems: StoreOrderItem[] = items.map((item) => ({
+        productId: item.productId,
+        name: item.product.name,
+        quantity: item.quantity,
+        variant: item.variant,
+      }));
+      const firstTitle = items[0]
+        ? `${items[0].product.name} (${items[0].variant}) × ${items[0].quantity}${
+            items.length > 1 ? ` +${items.length - 1} more` : ""
+          }`
+        : `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
       const order: StoreOrder = {
         id: `BB-${Math.floor(1000 + Math.random() * 9000)}`,
-        summary: `${itemCount} ${itemCount === 1 ? "item" : "items"} • ${slot}`,
+        summary: `${firstTitle} • ${slot}`,
         slot,
         paymentMethod,
         total: netTotal,
         advanceRequired,
         stage: 0,
         createdAt: new Date().toISOString(),
+        deliveryArea: prefs.deliveryLocation,
+        lineItems,
       };
       setPrefs((curr) => ({
         ...curr,
@@ -440,7 +477,7 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
       setLines([]);
       return order;
     },
-    [subtotal, discountAmount, itemCount],
+    [subtotal, discountAmount, itemCount, items, prefs.deliveryLocation],
   );
 
   const submitProductRequest = useCallback(

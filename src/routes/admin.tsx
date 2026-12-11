@@ -257,7 +257,7 @@ function AdminPortalPage() {
   return (
     <div
       style={activeFestival.id !== "default" ? (activeFestival.cssVars as React.CSSProperties) : undefined}
-      className="theme-root t-all min-h-screen bg-[var(--ac-bg)] text-foreground"
+      className="theme-root t-all min-h-screen overflow-x-hidden bg-[var(--ac-bg)] text-foreground"
     >
       <PortalSwitcherBar current="admin" />
       {/* Admin Top Header */}
@@ -704,7 +704,7 @@ function AdminPortalPage() {
                   />
                 </div>
                 <Select value={prodCat} onValueChange={(v) => setProdCat(v as StoreCategory)}>
-                  <SelectTrigger className="h-9 w-[170px] rounded-full text-xs font-semibold">
+                  <SelectTrigger className="h-9 w-full rounded-full text-xs font-semibold sm:w-[170px]">
                     <SelectValue placeholder="Category" />
                   </SelectTrigger>
                   <SelectContent>

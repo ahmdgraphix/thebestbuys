@@ -262,9 +262,11 @@ describe("Best Buys storefront data & logic", () => {
 
   it("syncs offline fisherman haul, harbor grading/boxing, logistics transit, and admin ops command", () => {
     function OpsHarness() {
-      const { managedProducts } = useStorefront();
+      const { managedProducts, addItem, placeDemoOrder, setDeliveryLocation } = useStorefront();
       const {
         opsState,
+        demandSupply,
+        combinedDeliveries,
         isOfflineMode,
         setOfflineMode,
         offlineQueue,
@@ -281,10 +283,12 @@ describe("Best Buys storefront data & logic", () => {
       } = useOps();
 
       const king = managedProducts.find((p) => p.id === 1);
+      const kingDemand = demandSupply.find((d) => d.productId === 1);
       const latestLot = opsState.harborLots[0];
       const latestBox = opsState.dispatchBoxes[0];
       const latestTrip = opsState.lineHaulTrips[0];
       const latestPay = opsState.fishermanPayouts[0];
+      const firstDelivery = combinedDeliveries[0];
 
       return (
         <div>
@@ -296,8 +300,26 @@ describe("Best Buys storefront data & logic", () => {
           <span data-testid="trips-len">{opsState.lineHaulTrips.length}</span>
           <span data-testid="king-store-price">{king?.basePrice ?? 0}</span>
           <span data-testid="king-stock">{king?.stockStatus ?? ""}</span>
+          <span data-testid="king-demand-kg">{kingDemand?.targetKg ?? 0}</span>
+          <span data-testid="first-del-area">{firstDelivery?.area ?? ""}</span>
           <span data-testid="latest-trip-stage">{latestTrip?.stage ?? ""}</span>
           <span data-testid="payout-status">{latestPay?.status ?? ""}</span>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDeliveryLocation("Besant Nagar, Chennai");
+              addItem(king!, "Tawa Fry Steaks", 4);
+            }}
+          >
+            Add 4 King Fish
+          </button>
+          <button
+            type="button"
+            onClick={() => placeDemoOrder("Morning • 7:30–9:30 AM", "UPI")}
+          >
+            Checkout Order
+          </button>
 
           <button type="button" onClick={() => setOfflineMode(true)}>
             Go Offline
@@ -383,6 +405,11 @@ describe("Best Buys storefront data & logic", () => {
     );
 
     const initialHauls = Number(screen.getByTestId("hauls-len").textContent);
+
+    fireEvent.click(screen.getByText("Add 4 King Fish"));
+    fireEvent.click(screen.getByText("Checkout Order"));
+    expect(screen.getByTestId("king-demand-kg").textContent).toBe("87");
+    expect(screen.getByTestId("first-del-area").textContent).toBe("Besant Nagar, Chennai");
 
     fireEvent.click(screen.getByText("Go Offline"));
     expect(screen.getByTestId("offline-flag").textContent).toBe("true");

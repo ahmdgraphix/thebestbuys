@@ -105,18 +105,18 @@ function PortalsDirectoryPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[var(--ac-bg)] text-foreground">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--ac-bg)] text-foreground">
       <header className="border-b border-[var(--ac-line)] bg-card/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <img
               src={brandLogo}
               alt="Best Buys logo"
-              className="h-10 w-auto object-contain [filter:drop-shadow(0_3px_6px_rgba(14,43,51,0.16))]"
+              className="h-9 w-auto shrink-0 object-contain [filter:drop-shadow(0_3px_6px_rgba(14,43,51,0.16))] sm:h-10"
             />
-            <div className="border-l border-border pl-3">
-              <div className="flex items-center gap-2">
-                <h1 className="font-[family-name:var(--font-display)] text-xl font-bold leading-none sm:text-2xl">
+            <div className="min-w-0 border-l border-border pl-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-[family-name:var(--font-display)] text-lg font-bold leading-none sm:text-2xl">
                   Best Buys Control Center
                 </h1>
                 <Badge className="rounded-full bg-[var(--ac-soft)] text-[10px] font-bold text-[var(--ac-deep)]">
@@ -139,8 +139,8 @@ function PortalsDirectoryPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {portals.map((portal, idx) => {
             const Icon = portal.icon;
             return (

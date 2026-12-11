@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   ClipboardCheck,
   Factory,
@@ -164,33 +165,33 @@ function HarborHubPortalPage() {
   const maxTempThreshold = opsState.cutoffRules.maxColdTempC;
 
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-100">
+    <div className="min-h-screen overflow-x-hidden bg-stone-950 text-stone-100">
       <PortalSwitcherBar current="harbor" dark />
 
       {/* Rugged Tablet Shell */}
       <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6">
         <header className="rounded-3xl border-2 border-stone-800 bg-stone-900 p-4 shadow-xl sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+            <div className="flex min-w-0 items-center gap-3">
               <AnimatedMascot character="girl" variant="sticker" mood="wave" size="sm" />
-              <div>
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-[family-name:var(--font-display)] text-xl font-bold text-white sm:text-2xl">
+                  <h1 className="font-[family-name:var(--font-display)] text-lg font-bold text-white sm:text-2xl">
                     Shore / Harbor Hub Tablet
                   </h1>
                   <Badge className="bg-amber-400/20 text-[10px] font-extrabold uppercase text-amber-300">
                     Rugged Dock Ops
                   </Badge>
                 </div>
-                <p className="text-xs text-stone-400">
-                  Kasimedu &amp; Royapuram Landing Center • Max Cold Limit {maxTempThreshold}°C •
-                  Cutoff {opsState.cutoffRules.harborReceivingCutoff}
+                <p className="mt-0.5 text-xs text-stone-400">
+                  Kasimedu &amp; Royapuram Landing Center • Max {maxTempThreshold}°C • Cutoff{" "}
+                  {opsState.cutoffRules.harborReceivingCutoff}
                 </p>
               </div>
             </div>
 
             {/* Rugged KPI Tiles */}
-            <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="grid w-full grid-cols-3 gap-2 text-center md:w-auto">
               <div className="rounded-2xl border border-stone-800 bg-stone-950 px-3 py-2">
                 <p className="text-[10px] font-bold uppercase text-stone-400">Dock Queue</p>
                 <p className="text-lg font-extrabold text-amber-300">{incomingHauls.length}</p>
@@ -315,7 +316,7 @@ function HarborHubPortalPage() {
                       </div>
                     </div>
 
-                    <div className="mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-stone-950 p-3.5">
+                    <div className="mt-4 grid grid-cols-1 gap-3 rounded-2xl bg-stone-950 p-3.5 min-[380px]:grid-cols-2">
                       <label className="space-y-1">
                         <span className="text-[11px] font-bold text-stone-300">
                           Dock Scale Weight (kg)
@@ -467,7 +468,7 @@ function HarborHubPortalPage() {
                         })}
                       </div>
 
-                      <div className="mt-4 grid grid-cols-3 gap-2.5">
+                      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                         <Button
                           type="button"
                           onClick={() => handleGradeChange("A+")}
@@ -718,12 +719,24 @@ function HarborHubPortalPage() {
                         onClick={handlePrintBoxLabel}
                         className="mt-3 h-12 w-full gap-2 rounded-2xl bg-amber-400 text-sm font-extrabold text-stone-950 hover:bg-amber-300"
                       >
-                        <QrCode className="size-4" />
-                        Generate QR Box Label &amp; Queue for Line-Haul
+                        <QrCode className="size-4 shrink-0" />
+                        <span className="truncate">Generate QR Box Label &amp; Queue</span>
                       </Button>
 
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-stone-400">
+                          Issued Thermal Labels ({opsState.dispatchBoxes.length})
+                        </span>
+                        <Link
+                          to="/logistics"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-cyan-300 hover:underline"
+                        >
+                          Dispatch in Fleet App <ArrowRight className="size-3.5" />
+                        </Link>
+                      </div>
+
                       {/* Issued Thermal Labels */}
-                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
                         {opsState.dispatchBoxes.map((box) => (
                           <div
                             key={box.id}

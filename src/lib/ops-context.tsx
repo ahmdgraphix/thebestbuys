@@ -778,6 +778,16 @@ export function OpsProvider({ children }: { children: ReactNode }) {
     if (savedOps) setOpsState(parseOpsState(savedOps));
     if (savedQueue) setOfflineQueue(parseOfflineQueue(savedQueue));
     setReady(true);
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === OPS_STORAGE_KEY && e.newValue !== null) {
+        setOpsState(parseOpsState(e.newValue));
+      } else if (e.key === FISHERMAN_OFFLINE_KEY && e.newValue !== null) {
+        setOfflineQueue(parseOfflineQueue(e.newValue));
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   useEffect(() => {
@@ -994,6 +1004,15 @@ export function OpsProvider({ children }: { children: ReactNode }) {
 
   const updateHarborQuality = useCallback(
     (lotId: string, grade: QualityGrade, sensoryChecks: HarborLot["sensoryChecks"]) => {
+      const targetLotOuter = opsState.harborLots.find((l) => l.id === lotId);
+      if (targetLotOuter) {
+        if (grade === "A+" || grade === "A") {
+          updateProductOverride(targetLotOuter.productId, { stockStatus: "available" });
+        } else if (grade === "rejected" && opsState.cutoffRules.autoSwitchShortfallToArriving) {
+          updateProductOverride(targetLotOuter.productId, { stockStatus: "arriving" });
+        }
+      }
+
       setOpsState((curr) => {
         const nextLots = curr.harborLots.map((lot) =>
           lot.id === lotId
@@ -1057,7 +1076,7 @@ export function OpsProvider({ children }: { children: ReactNode }) {
         return { ...curr, harborLots: nextLots, fishermanPayouts: nextPayouts };
       });
     },
-    [],
+    [opsState.cutoffRules.autoSwitchShortfallToArriving, opsState.harborLots, updateProductOverride],
   );
 
   const logHarborColdTemp = useCallback(
@@ -1258,7 +1277,7 @@ export function OpsProvider({ children }: { children: ReactNode }) {
         id: existing?.id ?? `ord-del-${order.id}`,
         linkedStoreOrderId: order.id,
         customerName: `Store Order ${order.id}`,
-        area: "Chennai Metro Delivery Zone",
+        area: order.deliveryArea || "Chennai Metro Delivery Zone",
         slot: order.slot,
         itemsSummary: order.summary,
         riderName: existing?.riderName ?? (idx % 2 === 0 ? "Karthik V." : "Sathish M."),
@@ -1435,6 +1454,19 @@ export function OpsProvider({ children }: { children: ReactNode }) {
 
   const demandSupply = useMemo<DemandSupplySummary[]>(() => {
     return opsState.catchDemands.map((dem) => {
+      // Aggregate live customer checkout quantities into fleet catch demand (0.5kg/pack)
+      let extraOrderPacks = 0;
+      let extraOrderCount = 0;
+      for (const order of orders) {
+        const matchLines = order.lineItems?.filter((li) => li.productId === dem.productId) ?? [];
+        if (matchLines.length > 0) {
+          extraOrderCount += 1;
+          extraOrderPacks += matchLines.reduce((s, li) => s + li.quantity, 0);
+        }
+      }
+      const dynamicTargetKg = Number((dem.targetKg + extraOrderPacks * 0.5).toFixed(1));
+      const dynamicPreOrders = dem.preOrders + extraOrderCount;
+
       const matchingHauls = opsState.hauls.filter(
         (h) => h.productId === dem.productId && h.status !== "received-at-harbor",
       );
@@ -1443,11 +1475,13 @@ export function OpsProvider({ children }: { children: ReactNode }) {
         .filter((l) => l.productId === dem.productId && l.qualityGrade !== "rejected")
         .reduce((s, l) => s + l.receivedKg, 0);
       const totalSupplyKg = Number((loggedAtSeaKg + harborVerifiedKg).toFixed(1));
-      const shortfallKg = Number(Math.max(0, dem.targetKg - totalSupplyKg).toFixed(1));
-      const fillRatePct = Math.round((totalSupplyKg / Math.max(1, dem.targetKg)) * 100);
+      const shortfallKg = Number(Math.max(0, dynamicTargetKg - totalSupplyKg).toFixed(1));
+      const fillRatePct = Math.round((totalSupplyKg / Math.max(1, dynamicTargetKg)) * 100);
       const liveProd = managedProducts.find((p) => p.id === dem.productId);
       return {
         ...dem,
+        targetKg: dynamicTargetKg,
+        preOrders: dynamicPreOrders,
         loggedAtSeaKg: Number(loggedAtSeaKg.toFixed(1)),
         harborVerifiedKg: Number(harborVerifiedKg.toFixed(1)),
         totalSupplyKg,
@@ -1456,7 +1490,7 @@ export function OpsProvider({ children }: { children: ReactNode }) {
         storePrice: liveProd?.basePrice ?? dem.shoreRatePerKg,
       };
     });
-  }, [managedProducts, opsState.catchDemands, opsState.harborLots, opsState.hauls]);
+  }, [managedProducts, opsState.catchDemands, opsState.harborLots, opsState.hauls, orders]);
 
   const value = useMemo<OpsContextValue>(
     () => ({
