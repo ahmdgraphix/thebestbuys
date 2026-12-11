@@ -317,6 +317,11 @@ begin
   loop
     execute format('drop policy if exists "bb_public_all_%I" on public.%I', tbl, tbl);
     execute format('create policy "bb_public_all_%I" on public.%I for all using (true) with check (true)', tbl, tbl);
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', tbl);
+    exception when duplicate_object then
+      null;
+    end;
   end loop;
 end $$;
 `;

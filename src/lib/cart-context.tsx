@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -11,7 +12,13 @@ import {
 import { useOptionalAuth } from "@/lib/auth-context";
 import type { FestivalEventId } from "@/lib/festival-events";
 import {
-  hydrateOrdersFromSupabase,
+  fetchLiveSnapshot,
+  pushLiveSlice,
+  subscribeLiveStream,
+} from "@/lib/live-sync-hub";
+import {
+  hydrateStorefrontFromSupabase,
+  subscribeSupabaseRealtime,
   syncAllStorefrontToSupabase,
   syncProductRequestToSupabase,
   syncStoreOrderToSupabase,
@@ -285,43 +292,144 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
   const [adminState, setAdminState] = useState<StoredAdminState>(DEFAULT_ADMIN_STATE);
   const [ready, setReady] = useState(false);
 
+  // Serialized fingerprints so remote updates never echo-loop back to server/Supabase
+  const syncedAdminJsonRef = useRef<string>("");
+  const syncedOrdersJsonRef = useRef<string>("");
+  const syncedRequestsJsonRef = useRef<string>("");
+
+  const applyRemoteAdmin = useCallback((rawAdmin: unknown) => {
+    if (!rawAdmin || typeof rawAdmin !== "object") return;
+    const normalized = parseAdminState(JSON.stringify(rawAdmin));
+    const json = JSON.stringify(normalized);
+    if (json === syncedAdminJsonRef.current) return;
+    syncedAdminJsonRef.current = json;
+    setAdminState(normalized);
+  }, []);
+
+  const applyRemoteOrders = useCallback((rawOrders: unknown) => {
+    if (!Array.isArray(rawOrders)) return;
+    const json = JSON.stringify(rawOrders);
+    if (json === syncedOrdersJsonRef.current) return;
+    syncedOrdersJsonRef.current = json;
+    setPrefs((curr) => ({ ...curr, orders: rawOrders as StoreOrder[] }));
+  }, []);
+
+  const applyRemoteRequests = useCallback((rawReqs: unknown) => {
+    if (!Array.isArray(rawReqs)) return;
+    const json = JSON.stringify(rawReqs);
+    if (json === syncedRequestsJsonRef.current) return;
+    syncedRequestsJsonRef.current = json;
+    setPrefs((curr) => ({ ...curr, requests: rawReqs as ProductRequest[] }));
+  }, []);
+
   useEffect(() => {
     const syncFromStorage = () => {
       const savedCart = window.localStorage.getItem(CART_STORAGE_KEY);
       const savedPrefs = window.localStorage.getItem(PREFS_STORAGE_KEY);
       const savedAdmin = window.localStorage.getItem(ADMIN_STORAGE_KEY);
+      const parsedPrefs = savedPrefs ? parsePrefs(savedPrefs) : DEFAULT_PREFS;
+      const parsedAdmin = savedAdmin ? parseAdminState(savedAdmin) : DEFAULT_ADMIN_STATE;
+      // Initialize fingerprints before marking ready so initial mount doesn't overwrite server state
+      syncedAdminJsonRef.current = JSON.stringify(parsedAdmin);
+      syncedOrdersJsonRef.current = JSON.stringify(parsedPrefs.orders);
+      syncedRequestsJsonRef.current = JSON.stringify(parsedPrefs.requests);
       setLines(savedCart ? parseCart(savedCart) : []);
-      setPrefs(savedPrefs ? parsePrefs(savedPrefs) : DEFAULT_PREFS);
-      setAdminState(savedAdmin ? parseAdminState(savedAdmin) : DEFAULT_ADMIN_STATE);
+      setPrefs(parsedPrefs);
+      setAdminState(parsedAdmin);
     };
     syncFromStorage();
     setReady(true);
 
-    void hydrateOrdersFromSupabase().then((remoteOrders) => {
-      if (remoteOrders && remoteOrders.length > 0) {
-        setPrefs((curr) => {
-          const existingIds = new Set(curr.orders.map((o) => o.id));
-          const merged = [
-            ...curr.orders,
-            ...remoteOrders.filter((ro) => !existingIds.has(ro.id)),
-          ];
-          return { ...curr, orders: merged };
-        });
+    const pullRemoteStorefront = async () => {
+      const snap = await fetchLiveSnapshot();
+      if (snap?.admin?.data) applyRemoteAdmin(snap.admin.data);
+      if (snap?.orders?.data) applyRemoteOrders(snap.orders.data);
+      if (snap?.requests?.data) applyRemoteRequests(snap.requests.data);
+
+      const supa = await hydrateStorefrontFromSupabase();
+      if (supa) {
+        if (supa.adminPatch && !snap?.admin?.data) {
+          setAdminState((curr) => {
+            const merged: StoredAdminState = {
+              ...curr,
+              ...supa.adminPatch,
+              settings: { ...curr.settings, ...(supa.adminPatch?.settings ?? {}) },
+            };
+            syncedAdminJsonRef.current = JSON.stringify(merged);
+            return merged;
+          });
+        }
+        if (supa.orders && supa.orders.length > 0 && !snap?.orders?.data) {
+          applyRemoteOrders(supa.orders);
+        }
+        if (supa.requests && supa.requests.length > 0 && !snap?.requests?.data) {
+          applyRemoteRequests(supa.requests);
+        }
       }
+    };
+
+    void pullRemoteStorefront();
+
+    const unsubSse = subscribeLiveStream((envelope) => {
+      if (envelope.slice === "admin") applyRemoteAdmin(envelope.data);
+      if (envelope.slice === "orders") applyRemoteOrders(envelope.data);
+      if (envelope.slice === "requests") applyRemoteRequests(envelope.data);
     });
+
+    const unsubSupa = subscribeSupabaseRealtime(
+      () => {
+        void hydrateStorefrontFromSupabase().then((supa) => {
+          if (!supa) return;
+          if (supa.adminPatch) {
+            setAdminState((curr) => {
+              const merged: StoredAdminState = {
+                ...curr,
+                ...supa.adminPatch,
+                settings: { ...curr.settings, ...(supa.adminPatch?.settings ?? {}) },
+              };
+              syncedAdminJsonRef.current = JSON.stringify(merged);
+              return merged;
+            });
+          }
+          if (supa.orders) applyRemoteOrders(supa.orders);
+          if (supa.requests) applyRemoteRequests(supa.requests);
+        });
+      },
+      () => {},
+    );
+
+    const handleVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        void pullRemoteStorefront();
+      }
+    };
 
     const handleStorage = (e: StorageEvent) => {
       if (e.key === CART_STORAGE_KEY && e.newValue !== null) {
         setLines(parseCart(e.newValue));
       } else if (e.key === PREFS_STORAGE_KEY && e.newValue !== null) {
-        setPrefs(parsePrefs(e.newValue));
+        const parsed = parsePrefs(e.newValue);
+        syncedOrdersJsonRef.current = JSON.stringify(parsed.orders);
+        syncedRequestsJsonRef.current = JSON.stringify(parsed.requests);
+        setPrefs(parsed);
       } else if (e.key === ADMIN_STORAGE_KEY && e.newValue !== null) {
-        setAdminState(parseAdminState(e.newValue));
+        const parsed = parseAdminState(e.newValue);
+        syncedAdminJsonRef.current = JSON.stringify(parsed);
+        setAdminState(parsed);
       }
     };
+
     window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, []);
+    window.addEventListener("focus", handleVisibility);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      unsubSse();
+      unsubSupa();
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", handleVisibility);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [applyRemoteAdmin, applyRemoteOrders, applyRemoteRequests]);
 
   useEffect(() => {
     if (!ready) return;
@@ -331,11 +439,26 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
+    const ordersJson = JSON.stringify(prefs.orders);
+    if (ordersJson !== syncedOrdersJsonRef.current) {
+      syncedOrdersJsonRef.current = ordersJson;
+      void pushLiveSlice("orders", prefs.orders);
+    }
+    const reqsJson = JSON.stringify(prefs.requests);
+    if (reqsJson !== syncedRequestsJsonRef.current) {
+      syncedRequestsJsonRef.current = reqsJson;
+      void pushLiveSlice("requests", prefs.requests);
+    }
   }, [prefs, ready]);
 
   useEffect(() => {
     if (!ready) return;
     window.localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(adminState));
+    const adminJson = JSON.stringify(adminState);
+    if (adminJson !== syncedAdminJsonRef.current) {
+      syncedAdminJsonRef.current = adminJson;
+      void pushLiveSlice("admin", adminState);
+    }
   }, [adminState, ready]);
 
   const addItem = useCallback((product: Product, variant?: string, quantity = 1) => {

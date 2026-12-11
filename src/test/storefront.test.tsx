@@ -6,6 +6,7 @@ import { PortalAuthGate } from "@/components/auth/PortalAuthGate";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { StorefrontProvider, useStorefront } from "@/lib/cart-context";
 import { FESTIVAL_EVENTS, getFestivalTheme } from "@/lib/festival-events";
+import { handleLiveSyncRequest } from "@/lib/live-sync-hub";
 import { OpsProvider, useOps } from "@/lib/ops-context";
 import { SUPABASE_TABLES_META, TARGET_SUPABASE_PROJECT_REF } from "@/lib/supabase-schema";
 import {
@@ -502,5 +503,45 @@ describe("Best Buys storefront data & logic", () => {
     expect(cfg.key).toBe("sb_publishable_demo_key");
     expect(SUPABASE_TABLES_META.length).toBe(15);
     clearCustomSupabaseKey();
+  });
+
+  it("relays admin and ops updates across devices via server live-sync endpoints", async () => {
+    const postRes = await handleLiveSyncRequest(
+      new Request("http://localhost:8080/api/live-sync", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          slice: "admin",
+          data: { settings: { activeEvent: "diwali" } },
+          updatedAt: 5000,
+          sourceClientId: "laptop-admin",
+        }),
+      }),
+    );
+    expect(postRes?.status).toBe(200);
+
+    // Older stale timestamp must not overwrite newer snapshot
+    await handleLiveSyncRequest(
+      new Request("http://localhost:8080/api/live-sync", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          slice: "admin",
+          data: { settings: { activeEvent: "default" } },
+          updatedAt: 4000,
+          sourceClientId: "stale-device",
+        }),
+      }),
+    );
+
+    const getRes = await handleLiveSyncRequest(
+      new Request("http://localhost:8080/api/live-sync", { method: "GET" }),
+    );
+    expect(getRes?.status).toBe(200);
+    const snap = (await getRes?.json()) as {
+      admin?: { data?: { settings?: { activeEvent?: string } }; sourceClientId?: string };
+    };
+    expect(snap.admin?.data?.settings?.activeEvent).toBe("diwali");
+    expect(snap.admin?.sourceClientId).toBe("laptop-admin");
   });
 });

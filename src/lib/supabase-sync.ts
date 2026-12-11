@@ -1,13 +1,24 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import type { ProductRequest, StoreOrder } from "@/lib/cart-context";
+import type {
+  AdminStoreSettings,
+  ProductOverride,
+  ProductRequest,
+  StoreOrder,
+  StoredAdminState,
+} from "@/lib/cart-context";
 import type { OpsState } from "@/lib/ops-context";
 import {
   TARGET_SUPABASE_API_URL,
   TARGET_SUPABASE_PROJECT_REF,
   type SupabaseTableId,
 } from "@/lib/supabase-schema";
-import type { Product, StoreOffer } from "@/lib/storefront-data";
+import {
+  products as baseCatalogProducts,
+  storeOffers as baseStoreOffers,
+  type Product,
+  type StoreOffer,
+} from "@/lib/storefront-data";
 
 const CUSTOM_SUPA_CONFIG_KEY = "bestbuys:supabase-runtime:v1";
 
@@ -601,6 +612,224 @@ export async function hydrateOpsFromSupabase(): Promise<Partial<OpsState> | null
     return Object.keys(patch).length > 0 ? patch : null;
   } catch {
     return null;
+  }
+}
+
+export async function hydrateStorefrontFromSupabase(): Promise<{
+  adminPatch?: Partial<StoredAdminState>;
+  orders?: StoreOrder[];
+  requests?: ProductRequest[];
+} | null> {
+  const client = getSupabaseClient();
+  if (!client) return null;
+
+  try {
+    const [settingsRes, productsRes, offersRes, ordersRes, reqsRes] = await Promise.all([
+      client
+        .from("bb_store_settings")
+        .select("payload")
+        .eq("id", "active-store-settings")
+        .maybeSingle(),
+      client.from("bb_products").select("*").limit(250),
+      client.from("bb_offers").select("*").limit(100),
+      client
+        .from("bb_orders")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50),
+      client
+        .from("bb_requests")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50),
+    ]);
+
+    const result: {
+      adminPatch?: Partial<StoredAdminState>;
+      orders?: StoreOrder[];
+      requests?: ProductRequest[];
+    } = {};
+
+    const adminPatch: Partial<StoredAdminState> = {};
+
+    if (!settingsRes.error && settingsRes.data?.payload) {
+      adminPatch.settings = settingsRes.data.payload as AdminStoreSettings;
+    }
+
+    if (!productsRes.error && Array.isArray(productsRes.data) && productsRes.data.length > 0) {
+      const overrides: Record<number, ProductOverride> = {};
+      const customProducts: Product[] = [];
+      for (const row of productsRes.data) {
+        const id = Number(row["id"]);
+        const payload = (row["payload"] ?? {}) as Partial<Product>;
+        const isCustom = Boolean(row["is_custom"]);
+        const isHidden = Boolean(row["is_hidden"]);
+        if (isCustom && payload.name) {
+          customProducts.push(payload as Product);
+        }
+        const base = baseCatalogProducts.find((b) => b.id === id);
+        if (base) {
+          const ov: ProductOverride = {};
+          const nextPrice = Number(row["base_price"] ?? base.basePrice);
+          const nextName = String(row["name"] ?? base.name);
+          const nextStock = String(row["stock_status"] ?? base.stockStatus) as ProductOverride["stockStatus"];
+          if (nextPrice !== base.basePrice) ov.basePrice = nextPrice;
+          if (nextName !== base.name) ov.name = nextName;
+          if (nextStock && nextStock !== base.stockStatus) ov.stockStatus = nextStock;
+          if (isHidden) ov.hidden = true;
+          if (payload.image && payload.image !== base.image) ov.image = payload.image;
+          if (payload.badge && payload.badge !== base.badge) ov.badge = payload.badge;
+          if (Object.keys(ov).length > 0) overrides[id] = ov;
+        }
+      }
+      adminPatch.productOverrides = overrides;
+      adminPatch.customProducts = customProducts;
+    }
+
+    if (!offersRes.error && Array.isArray(offersRes.data) && offersRes.data.length > 0) {
+      const disabledIds: string[] = [];
+      const customOffers: StoreOffer[] = [];
+      const builtInIds = new Set(baseStoreOffers.map((o) => o.id));
+      for (const row of offersRes.data) {
+        const id = String(row["id"]);
+        if (row["enabled"] === false) disabledIds.push(id);
+        if (!builtInIds.has(id)) {
+          customOffers.push({
+            id,
+            category: String(row["category"] ?? "all") as StoreOffer["category"],
+            big: String(row["big"] ?? ""),
+            title: String(row["title"] ?? ""),
+            desc: String(row["description"] ?? ""),
+            code: String(row["code"] ?? ""),
+            discountFlat: Number(row["discount_flat"] ?? 0),
+            minOrder: Number(row["min_order"] ?? 0),
+          });
+        }
+      }
+      adminPatch.disabledOfferIds = disabledIds;
+      adminPatch.customOffers = customOffers;
+    }
+
+    if (Object.keys(adminPatch).length > 0) {
+      result.adminPatch = adminPatch;
+    }
+
+    if (!ordersRes.error && Array.isArray(ordersRes.data) && ordersRes.data.length > 0) {
+      result.orders = ordersRes.data.map((row) => ({
+        id: String(row.id),
+        summary: String(row.summary),
+        slot: String(row.slot ?? ""),
+        paymentMethod: String(row.payment_method ?? ""),
+        total: Number(row.total ?? 0),
+        advanceRequired: Boolean(row.advance_required),
+        stage: Number(row.stage ?? 0),
+        createdAt: String(row.created_at ?? new Date().toISOString()),
+        deliveryArea: String(row.delivery_area ?? "Chennai"),
+        lineItems: Array.isArray(row.line_items)
+          ? (row.line_items as NonNullable<StoreOrder["lineItems"]>)
+          : [],
+      }));
+    }
+
+    if (!reqsRes.error && Array.isArray(reqsRes.data) && reqsRes.data.length > 0) {
+      result.requests = reqsRes.data.map((row) => ({
+        id: String(row.id),
+        text: String(row.text ?? ""),
+        category: String(row.category ?? "other") as ProductRequest["category"],
+        urgency: String(row.urgency ?? "normal"),
+        status: String(row.status ?? "Received") as ProductRequest["status"],
+        unread: false,
+        msgs: Array.isArray(row.msgs) ? (row.msgs as ProductRequest["msgs"]) : [],
+        createdAt: String(row.created_at ?? new Date().toISOString()),
+      }));
+    }
+
+    return Object.keys(result).length > 0 ? result : null;
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeSupabaseRealtime(
+  onStorefrontTableChanged: () => void,
+  onOpsTableChanged: () => void,
+): () => void {
+  const client = getSupabaseClient();
+  if (!client || typeof window === "undefined") return () => {};
+  if (typeof navigator !== "undefined" && navigator.userAgent.toLowerCase().includes("jsdom")) {
+    return () => {};
+  }
+
+  try {
+    const channel = client
+      .channel("bestbuys-global-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_store_settings" },
+        () => onStorefrontTableChanged(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_products" },
+        () => onStorefrontTableChanged(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_offers" },
+        () => onStorefrontTableChanged(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_orders" },
+        () => onStorefrontTableChanged(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_requests" },
+        () => onStorefrontTableChanged(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_hauls" },
+        () => onOpsTableChanged(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_harbor_lots" },
+        () => onOpsTableChanged(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_dispatch_boxes" },
+        () => onOpsTableChanged(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_line_haul_trips" },
+        () => onOpsTableChanged(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_last_mile_deliveries" },
+        () => onOpsTableChanged(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_fisherman_payouts" },
+        () => onOpsTableChanged(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bb_ops_rules_logs" },
+        () => onOpsTableChanged(),
+      )
+      .subscribe();
+
+    return () => {
+      void client.removeChannel(channel);
+    };
+  } catch {
+    return () => {};
   }
 }
 

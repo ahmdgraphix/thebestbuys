@@ -1,7 +1,14 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
+import { handleLiveSyncRequest } from "./lib/live-sync-hub";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+
+const liveSyncMiddleware = createMiddleware().server(async ({ request, next }) => {
+  const handled = await handleLiveSyncRequest(request);
+  if (handled) return handled;
+  return await next();
+});
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -33,5 +40,5 @@ const csrfMiddleware = createCsrfMiddleware({
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, liveSyncMiddleware, csrfMiddleware],
 }));

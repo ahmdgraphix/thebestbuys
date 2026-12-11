@@ -4,13 +4,20 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
 import { useStorefront } from "@/lib/cart-context";
 import {
+  fetchLiveSnapshot,
+  pushLiveSlice,
+  subscribeLiveStream,
+} from "@/lib/live-sync-hub";
+import {
   hydrateOpsFromSupabase,
+  subscribeSupabaseRealtime,
   syncAllOpsToSupabase,
 } from "@/lib/supabase-sync";
 
@@ -776,35 +783,100 @@ export function OpsProvider({ children }: { children: ReactNode }) {
   const [offlineQueue, setOfflineQueue] = useState<OfflineActionPayload[]>([]);
   const [ready, setReady] = useState(false);
 
+  const syncedOpsJsonRef = useRef<string>("");
+
+  const applyRemoteOps = useCallback((rawOps: unknown) => {
+    if (!rawOps || typeof rawOps !== "object") return;
+    const normalized = parseOpsState(JSON.stringify(rawOps));
+    const json = JSON.stringify(normalized);
+    if (json === syncedOpsJsonRef.current) return;
+    syncedOpsJsonRef.current = json;
+    setOpsState(normalized);
+  }, []);
+
   useEffect(() => {
     const savedOps = window.localStorage.getItem(OPS_STORAGE_KEY);
     const savedQueue = window.localStorage.getItem(FISHERMAN_OFFLINE_KEY);
-    if (savedOps) setOpsState(parseOpsState(savedOps));
+    const initialOps = savedOps ? parseOpsState(savedOps) : DEFAULT_OPS_STATE;
+    syncedOpsJsonRef.current = JSON.stringify(initialOps);
+    if (savedOps) setOpsState(initialOps);
     if (savedQueue) setOfflineQueue(parseOfflineQueue(savedQueue));
     setReady(true);
 
-    if (!savedOps) {
-      void hydrateOpsFromSupabase().then((remote) => {
+    const pullRemoteOps = async () => {
+      const snap = await fetchLiveSnapshot();
+      if (snap?.ops?.data) {
+        applyRemoteOps(snap.ops.data);
+        return;
+      }
+      if (!savedOps) {
+        const remote = await hydrateOpsFromSupabase();
         if (remote) {
-          setOpsState((curr) => ({ ...curr, ...remote }));
+          setOpsState((curr) => {
+            const merged = { ...curr, ...remote };
+            syncedOpsJsonRef.current = JSON.stringify(merged);
+            return merged;
+          });
         }
-      });
-    }
+      }
+    };
+
+    void pullRemoteOps();
+
+    const unsubSse = subscribeLiveStream((envelope) => {
+      if (envelope.slice === "ops") applyRemoteOps(envelope.data);
+    });
+
+    const unsubSupa = subscribeSupabaseRealtime(
+      () => {},
+      () => {
+        void hydrateOpsFromSupabase().then((remote) => {
+          if (remote) {
+            setOpsState((curr) => {
+              const merged = { ...curr, ...remote };
+              syncedOpsJsonRef.current = JSON.stringify(merged);
+              return merged;
+            });
+          }
+        });
+      },
+    );
+
+    const handleVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        void pullRemoteOps();
+      }
+    };
 
     const handleStorage = (e: StorageEvent) => {
       if (e.key === OPS_STORAGE_KEY && e.newValue !== null) {
-        setOpsState(parseOpsState(e.newValue));
+        const parsed = parseOpsState(e.newValue);
+        syncedOpsJsonRef.current = JSON.stringify(parsed);
+        setOpsState(parsed);
       } else if (e.key === FISHERMAN_OFFLINE_KEY && e.newValue !== null) {
         setOfflineQueue(parseOfflineQueue(e.newValue));
       }
     };
     window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, []);
+    window.addEventListener("focus", handleVisibility);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      unsubSse();
+      unsubSupa();
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", handleVisibility);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [applyRemoteOps]);
 
   useEffect(() => {
     if (!ready) return;
     window.localStorage.setItem(OPS_STORAGE_KEY, JSON.stringify(opsState));
+    const json = JSON.stringify(opsState);
+    if (json !== syncedOpsJsonRef.current) {
+      syncedOpsJsonRef.current = json;
+      void pushLiveSlice("ops", opsState);
+    }
     const timer = window.setTimeout(() => {
       void syncAllOpsToSupabase(opsState);
     }, 900);
