@@ -25,6 +25,7 @@ import {
 import { motion } from "motion/react";
 import { toast } from "sonner";
 
+import { EventsStudioTab } from "@/components/admin/EventsStudioTab";
 import { OperationsCommandTab } from "@/components/admin/OperationsCommandTab";
 import { SupabaseDataTab } from "@/components/admin/SupabaseDataTab";
 import { PortalAuthGate } from "@/components/auth/PortalAuthGate";
@@ -49,7 +50,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useStorefront, type ProductRequest } from "@/lib/cart-context";
-import { FESTIVAL_EVENTS, getFestivalTheme } from "@/lib/festival-events";
+import { getFestivalTheme } from "@/lib/festival-events";
 import {
   brandLogo,
   formatINR,
@@ -548,165 +549,8 @@ function AdminPortalPage() {
         {/* SUPABASE DB EXPLORER TAB */}
         {activeTab === "supabase" && <SupabaseDataTab />}
 
-        {/* EVENTS & UI THEMES TAB */}
-        {activeTab === "events" && (
-          <div className="space-y-6">
-            <div className="flex flex-col justify-between gap-4 rounded-3xl border border-[var(--ac-line)] bg-card p-5 shadow-2xs sm:flex-row sm:items-center sm:p-6">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ac)] px-3 py-1 text-xs font-bold text-[var(--ac-ink)]">
-                    <Sparkles className="size-3.5" />
-                    Active Event: {activeFestival.emoji} {activeFestival.name}
-                  </span>
-                </div>
-                <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold sm:text-2xl">
-                  Seasonal &amp; Major Events UI Designer
-                </h2>
-                <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-                  Enable any festival or campaign mode below to transform the live storefront colors,
-                  festive top bar, mascot greeting, and seasonal particles automatically.
-                </p>
-              </div>
-
-              {adminState.settings.activeEvent !== "default" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    updateAdminSettings({ activeEvent: "default", festivalCustomBanner: "" });
-                    toast.success("Restored Everyday Store theme");
-                  }}
-                  className="shrink-0 rounded-full text-xs font-bold"
-                >
-                  Disable Event Theme
-                </Button>
-              )}
-            </div>
-
-            <div className="rounded-2xl border border-[var(--ac-line)] bg-card p-4 shadow-2xs">
-              <label className="block space-y-1.5">
-                <span className="text-xs font-bold text-foreground">
-                  Custom Event Top Banner Message (optional — overrides default event greeting)
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  <Input
-                    value={adminState.settings.festivalCustomBanner}
-                    onChange={(e) => updateAdminSettings({ festivalCustomBanner: e.target.value })}
-                    placeholder={activeFestival.bannerText}
-                    className="flex-1 rounded-full text-xs"
-                  />
-                  {adminState.settings.festivalCustomBanner && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => updateAdminSettings({ festivalCustomBanner: "" })}
-                      className="rounded-full text-xs"
-                    >
-                      Use Default
-                    </Button>
-                  )}
-                </div>
-              </label>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {FESTIVAL_EVENTS.map((ev) => {
-                const isSelected = adminState.settings.activeEvent === ev.id;
-                return (
-                  <motion.div
-                    key={ev.id}
-                    whileHover={{ y: -3 }}
-                    className={cn(
-                      "flex flex-col overflow-hidden rounded-3xl border bg-card shadow-2xs transition-all",
-                      isSelected
-                        ? "border-2 border-[var(--ac)] ring-2 ring-[var(--ac)]/20"
-                        : "border-[var(--ac-line)]",
-                    )}
-                  >
-                    {/* Preview Gradient Header */}
-                    <div
-                      className={cn(
-                        "relative flex h-24 items-center justify-between bg-gradient-to-r p-4 text-white",
-                        ev.previewGradient,
-                      )}
-                    >
-                      <div>
-                        <span className="text-2xl">{ev.emoji}</span>
-                        <h3 className="mt-1 font-[family-name:var(--font-display)] text-lg font-bold leading-tight">
-                          {ev.name}
-                        </h3>
-                      </div>
-                      {ev.promoCode && (
-                        <span className="rounded-full bg-white/20 px-2.5 py-1 font-mono text-[10px] font-extrabold backdrop-blur-xs">
-                          {ev.promoCode}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Tricolor / Festival Accent Strip Preview */}
-                    <div className="flex h-1.5 w-full">
-                      {ev.stripColors.map((col, i) => (
-                        <span
-                          key={i}
-                          style={{ backgroundColor: col }}
-                          className="flex-1"
-                        />
-                      ))}
-                    </div>
-
-                    <div className="flex flex-1 flex-col gap-3 p-4">
-                      <p className="text-xs leading-relaxed text-muted-foreground">{ev.tagline}</p>
-
-                      <div className="rounded-xl bg-muted/60 p-2.5 text-[11px] font-medium text-foreground">
-                        &ldquo;{ev.bannerText}&rdquo;
-                      </div>
-
-                      <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            style={{ backgroundColor: ev.cssVars["--ac"] }}
-                            className="size-4 rounded-full border border-black/10"
-                          />
-                          <span
-                            style={{ backgroundColor: ev.cssVars["--ac-soft"] }}
-                            className="size-4 rounded-full border border-black/10"
-                          />
-                          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                            {ev.particle === "none" ? "Clean" : `${ev.particle} FX`}
-                          </span>
-                        </div>
-
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={isSelected ? "default" : "outline"}
-                          onClick={() => {
-                            updateAdminSettings({ activeEvent: ev.id });
-                            toast.success(`${ev.emoji} ${ev.name} theme activated on live store!`);
-                          }}
-                          className={cn(
-                            "rounded-full text-xs font-bold",
-                            isSelected && "bg-[var(--ac)] text-[var(--ac-ink)]",
-                          )}
-                        >
-                          {isSelected ? (
-                            <>
-                              <Check className="mr-1 size-3.5" />
-                              Active
-                            </>
-                          ) : (
-                            "Enable Theme"
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        {/* EVENTS & UI THEMES STUDIO TAB */}
+        {activeTab === "events" && <EventsStudioTab />}
 
         {/* PRODUCTS TAB */}
         {activeTab === "products" && (
