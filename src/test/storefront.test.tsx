@@ -1,9 +1,18 @@
+import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { PortalAuthGate } from "@/components/auth/PortalAuthGate";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { StorefrontProvider, useStorefront } from "@/lib/cart-context";
 import { FESTIVAL_EVENTS, getFestivalTheme } from "@/lib/festival-events";
 import { OpsProvider, useOps } from "@/lib/ops-context";
+import { SUPABASE_TABLES_META, TARGET_SUPABASE_PROJECT_REF } from "@/lib/supabase-schema";
+import {
+  clearCustomSupabaseKey,
+  getRuntimeSupabaseConfig,
+  saveCustomSupabaseKey,
+} from "@/lib/supabase-sync";
 import {
   MASCOT_CHAT_STORAGE_KEY,
   createInitialMascotMessages,
@@ -444,5 +453,54 @@ describe("Best Buys storefront data & logic", () => {
 
     fireEvent.click(screen.getByText("Pay Captain"));
     expect(screen.getByTestId("payout-status").textContent).toBe("paid");
+  });
+
+  it("enforces admin/admin123 portal gate and stores runtime Supabase target config", () => {
+    function GateHarness() {
+      const { logoutOperator } = useAuth();
+      const [statusMsg, setStatusMsg] = useState("unlocked");
+      return (
+        <div>
+          <span data-testid="portal-secret">{statusMsg}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusMsg("locked");
+              logoutOperator();
+            }}
+          >
+            Lock Now
+          </button>
+        </div>
+      );
+    }
+
+    render(
+      <AuthProvider>
+        <PortalAuthGate portalName="Ops Command" portalDescription="Protected">
+          <GateHarness />
+        </PortalAuthGate>
+      </AuthProvider>,
+    );
+
+    expect(screen.queryByTestId("portal-secret")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Portal username"), { target: { value: "admin" } });
+    fireEvent.change(screen.getByLabelText("Portal password"), { target: { value: "wrong" } });
+    fireEvent.click(screen.getByRole("button", { name: /Sign In to Ops Command/i }));
+    expect(screen.queryByTestId("portal-secret")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Portal password"), { target: { value: "admin123" } });
+    fireEvent.click(screen.getByRole("button", { name: /Sign In to Ops Command/i }));
+    expect(screen.getByTestId("portal-secret").textContent).toBe("unlocked");
+
+    fireEvent.click(screen.getByText("Lock Now"));
+    expect(screen.queryByTestId("portal-secret")).toBeNull();
+
+    saveCustomSupabaseKey("sb_publishable_demo_key");
+    const cfg = getRuntimeSupabaseConfig();
+    expect(cfg.url).toContain(TARGET_SUPABASE_PROJECT_REF);
+    expect(cfg.key).toBe("sb_publishable_demo_key");
+    expect(SUPABASE_TABLES_META.length).toBe(15);
+    clearCustomSupabaseKey();
   });
 });

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 
+import { PortalAuthGate } from "@/components/auth/PortalAuthGate";
 import { AnimatedMascot } from "@/components/storefront/AnimatedMascot";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -105,7 +106,11 @@ function PortalsDirectoryPage() {
   ];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[var(--ac-bg)] text-foreground">
+    <PortalAuthGate
+      portalName="Best Buys Portals Directory"
+      portalDescription="Sign in once with admin / admin123 to unlock Admin Command, Fisherman App, Harbor Hub Tablet, and Logistics Fleet."
+    >
+      <div className="min-h-screen overflow-x-hidden bg-[var(--ac-bg)] text-foreground">
       <header className="border-b border-[var(--ac-line)] bg-card/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
@@ -190,6 +195,7 @@ function PortalsDirectoryPage() {
           })}
         </div>
       </main>
-    </div>
+      </div>
+    </PortalAuthGate>
   );
 }

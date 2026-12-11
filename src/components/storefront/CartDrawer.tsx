@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2, Minus, Plus, ShoppingBag, Tag, Trash2, Truck } from "lucide-react";
+import { CheckCircle2, Minus, Plus, ShoppingBag, Tag, Trash2, Truck, UserCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useOptionalAuth } from "@/lib/auth-context";
 import { useStorefront, type StoreOrder } from "@/lib/cart-context";
 import { deliverySlots, formatINR, paymentMethods } from "@/lib/storefront-data";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ export function CartDrawer({
   onOpenOffers,
   onOpenOrders,
 }: CartDrawerProps) {
+  const auth = useOptionalAuth();
   const {
     items,
     itemCount,
@@ -246,6 +248,41 @@ export function CartDrawer({
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Google Customer Account */}
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3 text-xs">
+                {auth?.customerUser ? (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <UserCircle2 className="size-4 shrink-0 text-[var(--ac)]" />
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-foreground">{auth.customerUser.fullName}</p>
+                      <p className="truncate text-[10px] text-muted-foreground">
+                        {auth.customerUser.email} • Synced to Supabase
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                      <UserCircle2 className="size-4 text-[var(--ac)]" />
+                      Save order to your Google profile
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        if (!auth) return;
+                        const res = await auth.signInWithGoogle();
+                        if (!res.ok) toast.error(res.error ?? "Google login requires Supabase key");
+                      }}
+                      className="h-7 shrink-0 rounded-full text-[11px] font-bold"
+                    >
+                      Sign in Google
+                    </Button>
+                  </>
+                )}
               </div>
 
               {/* Delivery Slot */}

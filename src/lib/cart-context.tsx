@@ -8,7 +8,14 @@ import {
   type ReactNode,
 } from "react";
 
+import { useOptionalAuth } from "@/lib/auth-context";
 import type { FestivalEventId } from "@/lib/festival-events";
+import {
+  hydrateOrdersFromSupabase,
+  syncAllStorefrontToSupabase,
+  syncProductRequestToSupabase,
+  syncStoreOrderToSupabase,
+} from "@/lib/supabase-sync";
 import {
   deliveryLocations,
   getProductById,
@@ -272,6 +279,7 @@ function parseAdminState(raw: string): StoredAdminState {
 }
 
 export function StorefrontProvider({ children }: { children: ReactNode }) {
+  const auth = useOptionalAuth();
   const [lines, setLines] = useState<CartLine[]>([]);
   const [prefs, setPrefs] = useState<StoredPrefs>(DEFAULT_PREFS);
   const [adminState, setAdminState] = useState<StoredAdminState>(DEFAULT_ADMIN_STATE);
@@ -288,6 +296,19 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
     };
     syncFromStorage();
     setReady(true);
+
+    void hydrateOrdersFromSupabase().then((remoteOrders) => {
+      if (remoteOrders && remoteOrders.length > 0) {
+        setPrefs((curr) => {
+          const existingIds = new Set(curr.orders.map((o) => o.id));
+          const merged = [
+            ...curr.orders,
+            ...remoteOrders.filter((ro) => !existingIds.has(ro.id)),
+          ];
+          return { ...curr, orders: merged };
+        });
+      }
+    });
 
     const handleStorage = (e: StorageEvent) => {
       if (e.key === CART_STORAGE_KEY && e.newValue !== null) {
@@ -475,9 +496,10 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
         marathonCount: netTotal >= 2000 ? Math.min(5, curr.marathonCount + 1) : curr.marathonCount,
       }));
       setLines([]);
+      void syncStoreOrderToSupabase(order, auth?.customerUser?.email ?? "guest@thebestbuys.org");
       return order;
     },
-    [subtotal, discountAmount, itemCount, items, prefs.deliveryLocation],
+    [subtotal, discountAmount, itemCount, items, prefs.deliveryLocation, auth?.customerUser?.email],
   );
 
   const submitProductRequest = useCallback(
@@ -500,9 +522,10 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
         createdAt: new Date().toISOString(),
       };
       setPrefs((curr) => ({ ...curr, requests: [req, ...curr.requests] }));
+      void syncProductRequestToSupabase(req, auth?.customerUser?.email ?? "guest@thebestbuys.org");
       return req;
     },
-    [],
+    [auth?.customerUser?.email],
   );
 
   const markRequestRead = useCallback((requestId: string) => {
@@ -704,6 +727,31 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
   const resetAdminState = useCallback(() => {
     setAdminState(DEFAULT_ADMIN_STATE);
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(() => {
+      void syncAllStorefrontToSupabase({
+        products: allAdminProducts,
+        orders: prefs.orders,
+        offers: [...adminState.customOffers, ...baseStoreOffers],
+        disabledOfferIds: adminState.disabledOfferIds,
+        requests: prefs.requests,
+        settings: adminState.settings,
+        userEmail: auth?.customerUser?.email ?? "guest@thebestbuys.org",
+      });
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [
+    ready,
+    allAdminProducts,
+    prefs.orders,
+    prefs.requests,
+    adminState.customOffers,
+    adminState.disabledOfferIds,
+    adminState.settings,
+    auth?.customerUser?.email,
+  ]);
 
   const value = useMemo<StorefrontContextValue>(
     () => ({

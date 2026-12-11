@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { Anchor, Command, Factory, LayoutGrid, ShoppingBag, Truck } from "lucide-react";
+import { Anchor, Command, Factory, LayoutGrid, Lock, ShoppingBag, Truck } from "lucide-react";
 
+import { useOptionalAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
 export type ActivePortalId = "portals" | "store" | "fisherman" | "harbor" | "logistics" | "admin";
@@ -27,6 +28,8 @@ export function PortalSwitcherBar({
   current: ActivePortalId;
   dark?: boolean;
 }) {
+  const auth = useOptionalAuth();
+
   return (
     <nav
       aria-label="Best Buys Connected Portals"
@@ -81,6 +84,22 @@ export function PortalSwitcherBar({
             </Link>
           );
         })}
+
+        {auth?.isOperatorAuthenticated && (
+          <button
+            type="button"
+            onClick={() => auth.logoutOperator()}
+            className={cn(
+              "ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors",
+              dark
+                ? "border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25"
+                : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100",
+            )}
+          >
+            <Lock className="size-3" />
+            <span>Lock</span>
+          </button>
+        )}
       </div>
     </nav>
   );

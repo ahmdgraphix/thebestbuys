@@ -5,6 +5,7 @@ import {
   BarChart3,
   Check,
   Command,
+  Database,
   Eye,
   EyeOff,
   Layers,
@@ -25,6 +26,8 @@ import { motion } from "motion/react";
 import { toast } from "sonner";
 
 import { OperationsCommandTab } from "@/components/admin/OperationsCommandTab";
+import { SupabaseDataTab } from "@/components/admin/SupabaseDataTab";
+import { PortalAuthGate } from "@/components/auth/PortalAuthGate";
 import { AnimatedMascot } from "@/components/storefront/AnimatedMascot";
 import { PortalSwitcherBar } from "@/components/storefront/PortalSwitcherBar";
 import { Badge } from "@/components/ui/badge";
@@ -68,6 +71,7 @@ export const Route = createFileRoute("/admin")({
 type AdminTab =
   | "overview"
   | "ops"
+  | "supabase"
   | "events"
   | "products"
   | "orders"
@@ -85,6 +89,7 @@ const ORDER_STAGES = [
 const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof BarChart3 }[] = [
   { id: "overview", label: "Overview", icon: BarChart3 },
   { id: "ops", label: "Ops Command", icon: Command },
+  { id: "supabase", label: "Supabase DB", icon: Database },
   { id: "events", label: "Events & UI", icon: Sparkles },
   { id: "products", label: "Products", icon: Layers },
   { id: "orders", label: "Orders", icon: ShoppingBag },
@@ -255,10 +260,14 @@ function AdminPortalPage() {
   const activeFestival = getFestivalTheme(adminState.settings.activeEvent);
 
   return (
-    <div
-      style={activeFestival.id !== "default" ? (activeFestival.cssVars as React.CSSProperties) : undefined}
-      className="theme-root t-all min-h-screen overflow-x-hidden bg-[var(--ac-bg)] text-foreground"
+    <PortalAuthGate
+      portalName="Admin & Operations Command"
+      portalDescription="Sign in with your operator credentials to manage catalog, orders, dynamic pricing, catch shortfalls, payouts, and live Supabase sync."
     >
+      <div
+        style={activeFestival.id !== "default" ? (activeFestival.cssVars as React.CSSProperties) : undefined}
+        className="theme-root t-all min-h-screen overflow-x-hidden bg-[var(--ac-bg)] text-foreground"
+      >
       <PortalSwitcherBar current="admin" />
       {/* Admin Top Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--ac-line)] bg-card/95 backdrop-blur-md">
@@ -519,6 +528,14 @@ function AdminPortalPage() {
                   >
                     Storefront Settings
                   </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setActiveTab("supabase")}
+                    className="col-span-2 rounded-xl text-xs font-semibold"
+                  >
+                    Supabase DB Explorer &amp; Sync (sgzemltbnermlbuqsapr)
+                  </Button>
                 </div>
               </div>
             </div>
@@ -527,6 +544,9 @@ function AdminPortalPage() {
 
         {/* OPERATIONS COMMAND TAB */}
         {activeTab === "ops" && <OperationsCommandTab />}
+
+        {/* SUPABASE DB EXPLORER TAB */}
+        {activeTab === "supabase" && <SupabaseDataTab />}
 
         {/* EVENTS & UI THEMES TAB */}
         {activeTab === "events" && (
@@ -1503,6 +1523,7 @@ function AdminPortalPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </PortalAuthGate>
   );
 }

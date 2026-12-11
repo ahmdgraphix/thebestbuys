@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { PortalAuthGate } from "@/components/auth/PortalAuthGate";
 import { AnimatedMascot } from "@/components/storefront/AnimatedMascot";
 import { PortalSwitcherBar } from "@/components/storefront/PortalSwitcherBar";
 import { Badge } from "@/components/ui/badge";
@@ -165,7 +166,12 @@ function HarborHubPortalPage() {
   const maxTempThreshold = opsState.cutoffRules.maxColdTempC;
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-stone-950 text-stone-100">
+    <PortalAuthGate
+      portalName="Shore / Harbor Hub Tablet"
+      portalDescription="Sign in with Harbor Hub operator credentials (admin / admin123) to weigh catches, grade quality, log cold chain, and label crates."
+      dark
+    >
+      <div className="min-h-screen overflow-x-hidden bg-stone-950 text-stone-100">
       <PortalSwitcherBar current="harbor" dark />
 
       {/* Rugged Tablet Shell */}
@@ -774,6 +780,7 @@ function HarborHubPortalPage() {
           )}
         </main>
       </div>
-    </div>
+      </div>
+    </PortalAuthGate>
   );
 }

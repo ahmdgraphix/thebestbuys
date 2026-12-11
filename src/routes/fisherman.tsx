@@ -19,6 +19,7 @@ import {
 import { motion } from "motion/react";
 import { toast } from "sonner";
 
+import { PortalAuthGate } from "@/components/auth/PortalAuthGate";
 import { AnimatedMascot } from "@/components/storefront/AnimatedMascot";
 import { PortalSwitcherBar } from "@/components/storefront/PortalSwitcherBar";
 import { Badge } from "@/components/ui/badge";
@@ -130,7 +131,12 @@ function FishermanPortalPage() {
   );
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-slate-950 text-slate-100">
+    <PortalAuthGate
+      portalName="Fisherman / Boat Captain Portal"
+      portalDescription="Sign in with boat operator credentials (admin / admin123) to view catch demand, log offshore hauls offline, and trigger shore arrivals."
+      dark
+    >
+      <div className="min-h-screen overflow-x-hidden bg-slate-950 text-slate-100">
       <PortalSwitcherBar current="fisherman" dark />
 
       {/* Adaptive Mobile-First + Tablet/Desktop Shell */}
@@ -729,6 +735,7 @@ function FishermanPortalPage() {
           })}
         </nav>
       </div>
-    </div>
+      </div>
+    </PortalAuthGate>
   );
 }

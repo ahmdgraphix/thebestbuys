@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { PortalAuthGate } from "@/components/auth/PortalAuthGate";
 import { AnimatedMascot } from "@/components/storefront/AnimatedMascot";
 import { PortalSwitcherBar } from "@/components/storefront/PortalSwitcherBar";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +82,12 @@ function LogisticsPortalPage() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-slate-950 text-slate-100">
+    <PortalAuthGate
+      portalName="Logistics & Fleet Portal"
+      portalDescription="Sign in with driver/rider credentials (admin / admin123) for shore-to-city cold truck monitoring and doorstep proof of delivery."
+      dark
+    >
+      <div className="min-h-screen overflow-x-hidden bg-slate-950 text-slate-100">
       <PortalSwitcherBar current="logistics" dark />
 
       {/* Responsive Mobile-First + Tablet/Desktop Fleet App Container */}
@@ -531,6 +537,7 @@ function LogisticsPortalPage() {
           </button>
         </nav>
       </div>
-    </div>
+      </div>
+    </PortalAuthGate>
   );
 }

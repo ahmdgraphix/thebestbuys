@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Camera,
   LayoutGrid,
+  LogOut,
   MapPin,
   RotateCcw,
   Search,
@@ -9,10 +10,12 @@ import {
   Sparkles,
   Tag,
   Trophy,
+  UserCircle2,
   UtensilsCrossed,
   X,
 } from "lucide-react";
 import { motion } from "motion/react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useOptionalAuth } from "@/lib/auth-context";
 import { useStorefront } from "@/lib/cart-context";
 import { getFestivalTheme } from "@/lib/festival-events";
 import { AnimatedMascot } from "./AnimatedMascot";
@@ -75,6 +79,7 @@ export function StoreHeader({
     adminState,
   } = useStorefront();
 
+  const auth = useOptionalAuth();
   const activeFestival = getFestivalTheme(adminState.settings.activeEvent);
   const topBannerMsg =
     activeFestival.id !== "default"
@@ -129,6 +134,38 @@ export function StoreHeader({
               <LayoutGrid className="size-3" />
               <span>Portals</span>
             </Link>
+            {auth?.customerUser ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void auth.signOutGoogle();
+                  toast.info("Signed out of Google account");
+                }}
+                aria-label="Sign out Google user"
+                className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold transition-colors hover:bg-white/30"
+              >
+                <UserCircle2 className="size-3" />
+                <span className="max-w-[90px] truncate">{auth.customerUser.fullName}</span>
+                <LogOut className="size-2.5 opacity-80" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!auth) return;
+                  const res = await auth.signInWithGoogle();
+                  if (!res.ok) {
+                    toast.error(res.error ?? "Google sign-in not configured yet");
+                  }
+                }}
+                aria-label="Sign in with Google"
+                className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0E2B33] shadow-2xs transition-opacity hover:opacity-90"
+              >
+                <UserCircle2 className="size-3" />
+                <span className="hidden xs:inline sm:inline">Google Login</span>
+                <span className="inline xs:hidden sm:hidden">Login</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onReplaySplash}

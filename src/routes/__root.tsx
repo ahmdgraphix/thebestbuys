@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "../components/ui/sonner";
+import { AuthProvider } from "../lib/auth-context";
 import { StorefrontProvider } from "../lib/cart-context";
 import { OpsProvider } from "../lib/ops-context";
 
@@ -143,13 +144,15 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <StorefrontProvider>
-        <OpsProvider>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          <Toaster position="bottom-left" richColors />
-        </OpsProvider>
-      </StorefrontProvider>
+      <AuthProvider>
+        <StorefrontProvider>
+          <OpsProvider>
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+            <Toaster position="bottom-left" richColors />
+          </OpsProvider>
+        </StorefrontProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

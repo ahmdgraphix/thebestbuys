@@ -9,6 +9,10 @@ import {
 } from "react";
 
 import { useStorefront } from "@/lib/cart-context";
+import {
+  hydrateOpsFromSupabase,
+  syncAllOpsToSupabase,
+} from "@/lib/supabase-sync";
 
 const OPS_STORAGE_KEY = "bestbuys:ops:v1";
 const FISHERMAN_OFFLINE_KEY = "bestbuys:fisherman-offline:v1";
@@ -779,6 +783,14 @@ export function OpsProvider({ children }: { children: ReactNode }) {
     if (savedQueue) setOfflineQueue(parseOfflineQueue(savedQueue));
     setReady(true);
 
+    if (!savedOps) {
+      void hydrateOpsFromSupabase().then((remote) => {
+        if (remote) {
+          setOpsState((curr) => ({ ...curr, ...remote }));
+        }
+      });
+    }
+
     const handleStorage = (e: StorageEvent) => {
       if (e.key === OPS_STORAGE_KEY && e.newValue !== null) {
         setOpsState(parseOpsState(e.newValue));
@@ -793,6 +805,10 @@ export function OpsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     window.localStorage.setItem(OPS_STORAGE_KEY, JSON.stringify(opsState));
+    const timer = window.setTimeout(() => {
+      void syncAllOpsToSupabase(opsState);
+    }, 900);
+    return () => window.clearTimeout(timer);
   }, [opsState, ready]);
 
   useEffect(() => {
